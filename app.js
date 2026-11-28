@@ -858,7 +858,7 @@ function compactDictionaryInfo(word,text){
   const ipa=(plain.match(/\/[a-zəɪʊɛæɑɒɔʌɜɚɡŋθðʃʒˈˌ.\-\s]+\//i)||[])[0]||'';
   const positions=[...new Set((plain.match(/\b(?:n|v|adj|adv|prep|pron|conj|det|aux|modal|abbr|num|art|int)\.?\b/gi)||[]).map(x=>x.replace(/\.$/,'').toLowerCase()))].slice(0,4).join('、');
   const gloss=(plain.match(/(?:n|v|adj|adv|prep|pron|conj|det|aux|modal|abbr|num|art|int)\.?\s*[^；;\n]{2,90}/i)||[])[0]||plain.slice(0,100);
-  return {ipa:looksLikeFullIpa(ipa)?ipa:'',pos:positions,gloss:gloss.replace(/\s+/g,' ').trim(),syllables:syllableHint(word),updatedAt:new Date().toISOString()};
+  return {ipa:looksLikeFullIpa(ipa)?ipa:'',pos:positions,gloss:gloss.replace(/\s+/g,' ').trim(),syllables:syllableHint(word),checkedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 function itemFor(word, metas=[]){
   const own=metas.find(x=>norm(x.word)===norm(word))||{};
@@ -1362,7 +1362,7 @@ async function searchDictionary(input){
 }
 async function primeLocalDictionaryDetails(items){
   if(localDictionaryPriming||!items?.length||!await ensureLocalDictionaryLoaded())return;
-  const missing=[...new Set(items.map(x=>norm(typeof x==='string'?x:x.word)).filter(Boolean))].filter(word=>{const info=itemFor(word);return !looksLikeFullIpa(info.ipa)||!info.pos||String(info.gloss||'').startsWith('请按');}).slice(0,12);
+  const missing=[...new Set(items.map(x=>norm(typeof x==='string'?x:x.word)).filter(Boolean))].filter(word=>{const info=itemFor(word),checked=data.dictionaryDetails?.[word]?.checkedAt;return !checked&&(!looksLikeFullIpa(info.ipa)||!info.pos||String(info.gloss||'').startsWith('请按'));}).slice(0,12);
   if(!missing.length)return;localDictionaryPriming=true;let changed=false;
   try{for(const word of missing){const hits=await localDictionarySession.lookup({phrase:word,max:6});const selected=(hits||[]).map(String).find(x=>norm(x)===word);if(!selected)continue;const definitions=await localDictionarySession.lookup(selected);const text=(definitions||[]).map(dictionaryPlainText).filter(Boolean).join('\n\n');if(!text)continue;data.dictionaryDetails[word]={...(data.dictionaryDetails[word]||{}),...compactDictionaryInfo(word,text)};changed=true;}if(changed){save();render();}}
   catch(err){console.warn('本机词典补齐失败：',err);}finally{localDictionaryPriming=false;}
