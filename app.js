@@ -54,6 +54,18 @@ let selectedDate='';
 const realToday=()=>iso(new Date());
 const queryItems=reviewMode?(query.get('items')||'').split('|').map(norm).filter(Boolean).map(word=>({word,tag:'当日默写'})):[];
 data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
+// 升级为“所有实际默写词均进入曲线”后，只清除尚未批改的未来预览，立即按新规则重算；已保存的历史批改绝不改动。
+const ALL_DICTATED_WORDS_CURVE_VERSION='2026-11-28-all-dictated-words-v1';
+if(data.allDictatedWordsCurveVersion!==ALL_DICTATED_WORDS_CURVE_VERSION){
+  const completed=new Set((data.records||[]).filter(record=>record&&!record.seed).map(record=>record.date));
+  Object.keys(data.printedPlans).forEach(date=>{if(date>=realToday()&&!completed.has(date))delete data.printedPlans[date];});
+  (data.records||[]).forEach(record=>{
+    const target=plus(record.date,1);
+    if(target>=realToday()&&!completed.has(target))record.nextPlan=[];
+  });
+  data.allDictatedWordsCurveVersion=ALL_DICTATED_WORDS_CURVE_VERSION;
+  localStorage.setItem(KEY,JSON.stringify(data));
+}
 // 历史错题本导入后，11 月 12 日若已被旧版本生成/打印，也必须重新按最新数据排复习词。
 const HISTORICAL_ERROR_DATA_VERSION='2026-11-12-history-v2';
 if(data.historicalErrorDataVersion!==HISTORICAL_ERROR_DATA_VERSION){
@@ -691,15 +703,20 @@ function buildPlan(targetDate){
   if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
   const state=rebuildWordState(),mandatory=baseDictationItems(targetDate,[]);
   const list=[...mandatory],added=new Set(list.map(item=>norm(item.word)));
+  // 每个“实际加入并进入本次默写”的新词，最多带 5 个复习词；新增词数量变化时上限自然变化。
   const reviewLimit=mandatory.length*5;let reviews=0;
   const addReview=(word,tag)=>{
     word=norm(word);
     if(word&&!added.has(word)&&reviews<reviewLimit){list.push({word,tag});added.add(word);reviews++;}
   };
-  // 只取已到期的错词：早到期、错得多的优先；超过“新加入词数 × 5”的部分保留到下次，不删除。
+  // 先放到期错词：越早到期、累计错误越多的优先；超过上限的不删除，仍保留到下次。
   Object.entries(state).filter(([,s])=>s.errors>0&&s.nextDue<=targetDate)
-    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||b[1].errors-a[1].errors)
+    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||b[1].errors-a[1].errors||a[0].localeCompare(b[0]))
     .forEach(([word,s])=>addReview(word,`错词曲线·第${Math.min(s.stage+1,5)}轮`));
+  // 写对的词同样走 1、3、7、14、30 天间隔曲线。若某天没默写，到期词会在下一次默写时保留为逾期复习，绝不会消失。
+  Object.entries(state).filter(([,s])=>s.errors===0&&s.nextDue<=targetDate)
+    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||a[0].localeCompare(b[0]))
+    .forEach(([word,s])=>addReview(word,`间隔复习·第${Math.min(s.stage+1,5)}轮`));
   // 课程新词固定在前，复习词以日期稳定打乱；同一日期刷新、复制、打印和批改顺序完全一致。
   const fixed=list.filter(item=>/新词|必默/.test(item.tag||''));
   const review=list.filter(item=>!/新词|必默/.test(item.tag||''));
@@ -967,12 +984,13 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
     skipNotice.textContent=skipDictation?`今天已安排“不默写”：无需出题、无需批改。已背的新词和到期错词会自动留到 ${dateLabel(next.target)} 的下一次默写；请在下方“下一次待默写词”核对即可。`:'';
   }
   const words=next.list.length?next.list:[];
-  const groups={newWords:0,errorWords:0,frequentErrors:0,learnedReview:0,other:0};words.forEach(x=>{const tag=x.tag||'';if(tag.includes('新词'))groups.newWords++;else if(tag.includes('错词'))groups.errorWords++;else if(tag.includes('高频'))groups.frequentErrors++;else if(tag.includes('已学'))groups.learnedReview++;else groups.other++;});
-  $('planSummary').textContent=next.awaitingCorrection?'等待今天批改后生成':(words.length?`本次构成：新词 ${groups.newWords} 个｜错词复习 ${groups.errorWords} 个｜高频错词 ${groups.frequentErrors} 个｜已学复习 ${groups.learnedReview} 个`:'');
+  const groups={newWords:0,errorWords:0,curveReview:0,frequentErrors:0,learnedReview:0,other:0};words.forEach(x=>{const tag=x.tag||'';if(tag.includes('新词'))groups.newWords++;else if(tag.includes('错词'))groups.errorWords++;else if(tag.includes('间隔复习'))groups.curveReview++;else if(tag.includes('高频'))groups.frequentErrors++;else if(tag.includes('已学'))groups.learnedReview++;else groups.other++;});
+  const reviewTotal=groups.errorWords+groups.curveReview+groups.frequentErrors+groups.learnedReview;
+  $('planSummary').textContent=next.awaitingCorrection?'等待今天批改后生成':(words.length?`本次构成：新词 ${groups.newWords} 个｜错词复习 ${groups.errorWords} 个｜间隔复习 ${groups.curveReview} 个`:'');
   const state=data.wordState||rebuildWordState();
   const metas=allMetas();$('dictationList').innerHTML=words.map((x,i)=>{const progress=state[norm(x.word)],detail=itemFor(x.word,metas);const reason=(x.tag||'').includes('错词')?'因上次默写出错，需要优先复习':(x.tag||'').includes('新词')?'新学习的单词，首次进入默写':'按间隔复习曲线抽取';const status=progress?`${reason}｜已错 ${progress.errors} 次；下次复习 ${progress.nextDue}`:`${reason}｜首次出现或基础抽查`;return `<div class="word"><b>${i+1}.</b> ${highlightEnglish(x.word)} <button type="button" class="speak-word" data-speak="${escapeHtml(x.word)}" aria-label="朗读 ${escapeHtml(x.word)}">🔊</button><span class="tag">${escapeHtml(x.tag||'')}</span><small class="word-detail">${highlightIpa(detail.ipa||'请按教材核对音标')} ｜ ${escapeHtml(detail.gloss||'请按教材核对中文')}</small><small class="word-status">${escapeHtml(status)}</small></div>`}).join('')||(next.awaitingCorrection?'<p>请先勾选今天写错的单词并点击“保存错词并生成明天复习”。保存后，系统才会根据今天的结果、历史错词和记忆曲线生成下一次清单。</p>':'<p>暂时没有需要默写的单词。</p>');
   const health=planHealth(next.target,words);
-  $('planNote').textContent=next.awaitingCorrection?'明天固定的 5 个新词可在上方“今天的新词”中预习；复习词必须等今天批改保存后才会定稿。':(!health.ok?`清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用此清单，并联系维护者。`:`按当前安排生成：新词 ${groups.newWords} 个；错词复习 ${groups.errorWords} 个（上限 ${groups.newWords*5} 个）；本次共 ${words.length} 个。`);
+  $('planNote').textContent=next.awaitingCorrection?'明天固定的 5 个新词可在上方“今天的新词”中预习；复习词必须等今天批改保存后才会定稿。':(!health.ok?`清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用此清单，并联系维护者。`:`按当前安排生成：新词 ${groups.newWords} 个；复习 ${reviewTotal} 个（错词 ${groups.errorWords}＋间隔 ${groups.curveReview}，上限 ${groups.newWords*5} 个）；本次共 ${words.length} 个。`);
   const detailedErrorHtml=renderLetterErrorAnalysis();
   $('weaknessContent').innerHTML=(ws.length?ws.map(w=>`<div class="weak"><b>${w.name}<br><span class="score-bad">累错误 ${w.count} 次；近7次记录 ${w.recent} 次</span></b><span>${w.why}<br><small>建议检验：${w.test}</small></span></div>`).join(''):'<p>还没有录入错词。录后会按字母组合、元音、音节、短语、词尾和不规则词形自动分析。</p>')+detailedErrorHtml;
 
