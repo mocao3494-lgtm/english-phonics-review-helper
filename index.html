@@ -29,15 +29,6 @@
       <div id="coursePlanManager" class="course-plan-manager"></div>
     </section>
 
-    <section class="card dictionary-center" id="dictionaryCenter">
-      <div class="dictionary-heading"><div><h2>本机词典库与详细释义</h2><p class="help">首次选择未加密 MDX 后，会保存一份<b>当前浏览器本机副本</b>。以后默写词缺少音标、词性或释义时会自动从词典库补齐；点每个词旁的“词典详情”可查看完整条目。文件不会上传到网站、云端或学习记录。</p></div><span class="dictionary-privacy">本机读取 · 不上传</span></div>
-      <div class="dictionary-search-row"><input id="dictionaryQuery" type="search" inputmode="search" autocomplete="off" placeholder="输入英文或短语，例如 pretty / how often" aria-label="查询英文单词或短语"><button type="button" class="secondary" id="searchDictionary">查询</button></div>
-      <div class="dictionary-actions"><label class="upload secondary">选择或更换 MDX 词典<input id="localDictionaryFile" type="file" accept=".mdx,application/octet-stream" hidden></label><button type="button" class="secondary compact" id="clearLocalDictionary" hidden>暂时卸载</button><button type="button" class="danger compact" id="forgetSavedDictionary" hidden>删除本机副本</button><span id="localDictionaryStatus" class="help">尚未建立本机词典库；课程速查仍可正常使用。</span></div>
-      <div id="dictionaryQuickResult" class="dictionary-quick-result" hidden></div>
-      <div id="dictionaryLocalResult" class="dictionary-local-result" hidden></div>
-      <details class="dictionary-sources"><summary>词典分工与使用说明</summary><ul><li><b>课程速查：</b>显示本工具已有的中文、完整音标与拼读提示，适合每天批改。</li><li><b>常用词典库：</b>已选择的未加密 MDX 仅保存在当前浏览器的本机存储中；同一设备、同一浏览器下次打开可直接查询。</li><li><b>牛津、朗文、搭配、辨析词典及 PDF：</b>继续用原词典软件或阅读器查看；它们含受保护内容，不会被上传、复制进网站或绕过保护。</li></ul><p>换手机、换浏览器、清除本站数据或主动点“删除本机副本”后，才需要重新选择 MDX。原始词典请保留在电脑的“英语拼读复习助手\词典库”中。</p></details>
-    </section>
-
     <section class="pending-correction" id="pendingCorrection" hidden><span id="pendingCorrectionText"></span><button type="button" class="secondary compact" id="openPendingCorrection">去补批改</button></section>
 
     <section class="card input-card" id="entry">
@@ -212,8 +203,7 @@
   <script src="./mastery-baseline.js?v=20261121-72"></script>
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
-<script src="./vendor/local-mdict-loader.js?v=20261128-98"></script>
-<script src="./app.js?v=20261128-98"></script>
+<script src="./app.js?v=20261128-100"></script>
 </body>
 </html>
 
