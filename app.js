@@ -842,7 +842,15 @@ function looksLikeFullIpa(value){
   // /pr/、/f/ 这类只有辅音的片段是拼读块，不是单词音标；完整 IPA 至少要有一个元音音素。
   return /^\/[^/]+\/$/.test(text)&&/[iɪeɛæɑɒɔʊuʌəɜɐɚɨɯɤøœ]/.test(text)&&!/→|；|常见|按词块|先划分|听音后写/.test(text);
 }
-function cachedFullIpa(word){return String(data.fullIpaCache?.[norm(word)]||'').trim();}
+function looksLikeFullIpaForWord(word,value){
+  if(!looksLikeFullIpa(value))return false;
+  const letters=norm(String(word||'')).replace(/[^a-z]/g,'');
+  const sounds=String(value||'').replace(/[\/ˈˌ.ːˑ\s]/g,'');
+  // 课程旧数据中 /ɔː/、/ɪŋ/ 这类只是某个拼读块，不能显示成 naughty、winning 的整词音标。
+  // 5 个字母以上的词至少须有 3 个可见音素；短词仍允许 /ʌp/、/weɪk/ 这类完整 IPA。
+  return letters.length<5||sounds.length>=3;
+}
+function cachedFullIpa(word){const cached=String(data.fullIpaCache?.[norm(word)]||'').trim();return looksLikeFullIpaForWord(word,cached)?cached:'';}
 function ipaStatusHtml(word,ipa){
   if(ipa)return '音标 '+highlightIpa(ipa);
   return (ipaRetryCounts.get(norm(word))||0)>=IPA_MAX_RETRIES?'完整音标暂未查到（刷新可重试）':'完整音标正在补齐…';
@@ -867,8 +875,9 @@ function itemFor(word, metas=[]){
   const course=learnedVocabulary().find(x=>norm(x.word||'')===norm(word))||{};
   const dictionary=data.dictionaryDetails?.[norm(word)]||{};
   const ids=ruleOf(word);
-  const candidates=[own.ipa,known[1],course.ipa,dictionary.ipa,cachedFullIpa(word)];
-  const ipa=candidates.find(looksLikeFullIpa)||'';
+  // 缓存/线上词典优先；历史课程项中的 ipa 可能只是组合提示，必须按完整词门槛校验。
+  const candidates=[cachedFullIpa(word),dictionary.ipa,own.ipa,known[1],course.ipa];
+  const ipa=candidates.find(candidate=>looksLikeFullIpaForWord(word,candidate))||'';
   const chunk=planned.chunk||planned.ipa||known[2]||ids.map(id=>PATTERNS.find(p=>p.id===id)?.name).join('、')||'先圈元音/辅音词块';
   return {word:norm(word),gloss:own.gloss||planned.cn||known[0]||course.gloss||dictionary.gloss||'请按教材核对中文',ipa,phonics:chunk,pos:own.pos||POS_INFO[norm(word)]||dictionary.pos||'',syllables:dictionary.syllables||syllableHint(word)};
 }
@@ -877,7 +886,8 @@ function itemFor(word, metas=[]){
 const COURSE_IPA_FALLBACK={
   'monday':'/ˈmʌndeɪ/','tuesday':'/ˈtjuːzdeɪ/','wednesday':'/ˈwenzdeɪ/','thursday':'/ˈθɜːzdeɪ/','friday':'/ˈfraɪdeɪ/','saturday':'/ˈsætədeɪ/','sunday':'/ˈsʌndeɪ/',
   'how':'/haʊ/','often':'/ˈɒfən/','once':'/wʌns/','twice':'/twaɪs/','ever':'/ˈevə/','never':'/ˈnevə/','sometimes':'/ˈsʌmtaɪmz/',
-  'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/'
+  'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/',
+  'naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
 };
 function fallbackCourseIpa(term){return COURSE_IPA_FALLBACK[norm(term)]||'';}
 async function fetchSecondaryDictionaryIpa(term){
