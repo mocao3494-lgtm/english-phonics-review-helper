@@ -9,7 +9,7 @@
   <title>英语拼读复习助手</title>
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./upgrade.css?v=20261112-2" />
-  <link rel="stylesheet" href="./ui-20261115-37.css?v=20261121-84" />
+  <link rel="stylesheet" href="./ui-20261115-37.css?v=20261121-85" />
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
 </head>
 <body>
@@ -66,6 +66,7 @@
         <button type="button" class="secondary" id="copyPasteWords">复制默写词</button>
         <textarea id="pasteWordList" readonly spellcheck="false" aria-label="本次默写词，每行一个"></textarea>
       </section>
+      <section class="notice hidden" id="skipDictationNotice" aria-live="polite"></section>
       <details class="next-paste-card" id="nextPasteCard">
         <summary><span>下一次待默写词 · 保存当天批改后自动生成</span><span id="nextPasteBadge"></span></summary>
         <p id="nextPasteWordCount" class="help"></p>
@@ -199,7 +200,7 @@
   <script src="./mastery-baseline.js?v=20261121-72"></script>
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
-<script src="./app.js?v=20261121-84"></script>
+<script src="./app.js?v=20261121-85"></script>
 </body>
 </html>
 
