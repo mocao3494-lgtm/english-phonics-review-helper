@@ -109,3 +109,14 @@
 .backup-row span{display:grid;gap:3px}.backup-row small{color:#52746b}
 .course-import-preview .actions{margin-top:14px}
 @media(max-width:640px){.backup-row{align-items:stretch;flex-direction:column}.backup-row button{width:100%}.parent-week-summary,.course-import-preview{padding:14px}}
+
+/* 日期学习安排：手机端点击区域更大，安排内容保持一眼可扫。 */
+.day-schedule-card{margin:16px 0;padding:0;border:1px solid #9fdccc;border-radius:18px;background:#f4fffb;overflow:hidden}
+.day-schedule-card summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;color:#095848;font-size:1.08rem}
+.day-schedule-card summary span{display:flex;align-items:baseline;gap:10px}.day-schedule-card summary small{color:#55776f;font-size:.9rem;font-weight:400}
+.day-schedule-card>.help{margin:0;padding:0 20px 12px;line-height:1.7}
+.day-schedule-list{display:grid;gap:8px;padding:0 14px 14px}
+.day-schedule-row{display:grid;grid-template-columns:minmax(132px,1.15fr) auto auto minmax(180px,2fr);align-items:center;gap:12px;padding:12px 14px;border:1px solid #c6e9df;border-radius:12px;background:#fff}
+.day-schedule-row label{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700;color:#125c4d;cursor:pointer}
+.day-schedule-row input{width:20px;height:20px;accent-color:#0f806a;cursor:pointer}.day-schedule-row small{color:#5b746e;line-height:1.45}
+@media(max-width:760px){.day-schedule-card summary{padding:14px 15px;font-size:1rem}.day-schedule-card summary small{display:none}.day-schedule-card>.help{padding:0 15px 12px}.day-schedule-row{grid-template-columns:1fr 1fr;gap:9px;padding:13px}.day-schedule-row b,.day-schedule-row small{grid-column:1/-1}.day-schedule-row label{min-height:34px;font-size:1rem}}
