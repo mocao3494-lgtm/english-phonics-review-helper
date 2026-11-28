@@ -860,12 +860,19 @@ async function fetchDictionaryIpa(term){
   }catch{return '';}
 }
 async function lookupFullIpa(word){
-  const direct=await fetchDictionaryIpa(word);
-  if(direct)return direct;
   const parts=norm(word).split(' ').filter(Boolean);
-  if(parts.length<2)return '';
-  const values=await Promise.all(parts.map(fetchDictionaryIpa));
-  return values.every(Boolean)?values.join(' '):'';
+  // 短语没有必要先查整个短语：词典往往没有该词条，直接并行查各词更快。
+  if(parts.length>1){
+    const values=await Promise.all(parts.map(async part=>{
+      const cached=cachedFullIpa(part);
+      if(cached)return cached;
+      const ipa=await fetchDictionaryIpa(part);
+      if(ipa)data.fullIpaCache[part]=ipa;
+      return ipa;
+    }));
+    return values.every(Boolean)?values.join(' '):'';
+  }
+  return fetchDictionaryIpa(word);
 }
 async function primeFullIpas(items){
   if(ipaLookupRunning||typeof fetch!=='function')return;
