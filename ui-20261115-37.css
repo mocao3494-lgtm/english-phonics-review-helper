@@ -134,3 +134,6 @@
 
 /* 未来 7 天默认收起，手机上先保留更紧凑的今日学习视图。 */
 .day-schedule-card:not([open])>summary{border-bottom:0}.day-schedule-card:not([open]){margin-bottom:10px}
+
+/* 完整音标与拼读提示分开显示，避免把局部词块读音误认成整个单词的音标。 */
+.phonics-detail{display:block;margin:3px 0 0 28px;color:#6b6250;font-size:.78rem;line-height:1.45}@media(max-width:560px){.phonics-detail{margin-left:0}}
