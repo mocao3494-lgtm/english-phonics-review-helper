@@ -838,7 +838,8 @@ function autoChecks(ws){
 let ipaLookupRunning=false;
 const ipaRetryCounts=new Map();
 let ipaRetryTimer=0;
-const IPA_MAX_RETRIES=3;
+const IPA_MAX_RETRIES=5;
+const IPA_LOOKUP_BATCH_SIZE=15;
 function looksLikeFullIpa(value){
   const text=String(value||'').trim();
   // /pr/、/f/ 这类只有辅音的片段是拼读块，不是单词音标；完整 IPA 至少要有一个元音音素。
@@ -967,16 +968,18 @@ async function primeFullIpas(items){
   if(!words.length)return;
   ipaLookupRunning=true;let changed=false;const retries=[];
   try{
-    // 线上词典可同时查询 6 个；短语按组成词并行获取并合成 IPA，减少等待时间。
-    for(let index=0;index<words.length;index+=6){
-      const batch=words.slice(index,index+6);
+    // 每批 15 个并行查询；每批完成立即刷新卡片，不再让家长等整张 60 多词清单全部结束。
+    for(let index=0;index<words.length;index+=IPA_LOOKUP_BATCH_SIZE){
+      const batch=words.slice(index,index+IPA_LOOKUP_BATCH_SIZE);
       const found=await Promise.all(batch.map(async word=>[word,await fetchDictionaryIpaVariants(word)]));
+      let batchChanged=false;
       found.forEach(([word,variants])=>{
         const ipa=variants.us||variants.uk||variants.single||'';
-        if(ipa){data.ipaVariants[word]={...variants,checked:true};data.fullIpaCache[word]=ipa;ipaRetryCounts.delete(word);changed=true;return;}
+        if(ipa){data.ipaVariants[word]={...variants,checked:true};data.fullIpaCache[word]=ipa;ipaRetryCounts.delete(word);changed=true;batchChanged=true;return;}
         const tries=(ipaRetryCounts.get(word)||0)+1;ipaRetryCounts.set(word,tries);
         if(tries<IPA_MAX_RETRIES)retries.push(word);
       });
+      if(batchChanged){save();render();}
     }
   }finally{ipaLookupRunning=false;}
   if(changed){save();render();}
