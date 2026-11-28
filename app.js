@@ -262,7 +262,7 @@ const RULE_DETAILS={
   phrases:'短语与复合词：短语看空格，复合词看两个小词块。',
   irregular:'视觉拼写不能只靠规则，要看词形、分块按间隔复写。'
 };
-const WEEK=['星期','星期一','星期二','星期三','星四','星期五','星期六'];
+const WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
 
 const CLOUD_SYNC={url:'https://hafdtxwbnzoezxsqyaqn.supabase.co',key:'sb_publishable_7aDPR81-sJG4-SKtqj888w_C1N2TnYB',table:'learning_sync',sessionKey:'phonics-cloud-session-v1'};
 let cloudSession=null,cloudReady=false,cloudRecoveryMode=false;
