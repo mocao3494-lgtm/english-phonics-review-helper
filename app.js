@@ -1274,7 +1274,9 @@ function setLocalDictionaryStatus(text,isError=false){const box=$('localDictiona
 async function chooseLocalDictionary(file){
   if(!file)return;
   if(!/\.mdx$/i.test(file.name||'')){setLocalDictionaryStatus('请选择扩展名为 .mdx 的词典文件。',true);return;}
-  if(!window.PhonicsLocalMdict?.load){setLocalDictionaryStatus('本机词典组件尚未加载，请刷新后重试。',true);return;}
+  if(!window.PhonicsLocalMdict?.load){
+    try{await window.PhonicsLocalMdictReady;}catch{setLocalDictionaryStatus('本机词典组件未能加载，请检查网络后刷新重试。',true);return;}
+  }
   const choose=$('localDictionaryFile');choose.disabled=true;setLocalDictionaryStatus('正在本机读取“'+file.name+'”…大词典首次加载需要几秒钟。');
   try{
     const header=await readMdictHeader(file);
