@@ -872,14 +872,34 @@ function itemFor(word, metas=[]){
   const chunk=planned.chunk||planned.ipa||known[2]||ids.map(id=>PATTERNS.find(p=>p.id===id)?.name).join('、')||'先圈元音/辅音词块';
   return {word:norm(word),gloss:own.gloss||planned.cn||known[0]||course.gloss||dictionary.gloss||'请按教材核对中文',ipa,phonics:chunk,pos:own.pos||POS_INFO[norm(word)]||dictionary.pos||'',syllables:dictionary.syllables||syllableHint(word)};
 }
+// 主词典偶尔会漏掉 weekday 等极常见词；这一小份课程基础词兜底只在两次线上查询都无结果时使用。
+// 采用英式 IPA，避免把“拼读提示”误显示为完整音标。
+const COURSE_IPA_FALLBACK={
+  'monday':'/ˈmʌndeɪ/','tuesday':'/ˈtjuːzdeɪ/','wednesday':'/ˈwenzdeɪ/','thursday':'/ˈθɜːzdeɪ/','friday':'/ˈfraɪdeɪ/','saturday':'/ˈsætədeɪ/','sunday':'/ˈsʌndeɪ/',
+  'how':'/haʊ/','often':'/ˈɒfən/','once':'/wʌns/','twice':'/twaɪs/','ever':'/ˈevə/','never':'/ˈnevə/','sometimes':'/ˈsʌmtaɪmz/',
+  'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/'
+};
+function fallbackCourseIpa(term){return COURSE_IPA_FALLBACK[norm(term)]||'';}
+async function fetchSecondaryDictionaryIpa(term){
+  try{
+    const response=await fetch('https://freedictionaryapi.com/api/v1/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});
+    if(!response.ok)return '';
+    const payload=await response.json();
+    const list=Array.isArray(payload)?payload:(payload?.entries||payload?.data||[]);
+    const candidates=(Array.isArray(list)?list:[list]).flatMap(entry=>[entry?.phonetic,entry?.ipa,...(entry?.phonetics||[]).map(x=>typeof x==='string'?x:(x?.text||x?.ipa||''))]).filter(looksLikeFullIpa);
+    return candidates[0]||'';
+  }catch{return '';}
+}
 async function fetchDictionaryIpa(term){
   try{
     const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});
-    if(!response.ok)return '';
-    const entries=await response.json();
-    const texts=(entries||[]).flatMap(entry=>[entry.phonetic,...(entry.phonetics||[]).map(item=>item.text)]).filter(looksLikeFullIpa);
-    return texts[0]||'';
-  }catch{return '';}
+    if(response.ok){
+      const entries=await response.json();
+      const texts=(entries||[]).flatMap(entry=>[entry.phonetic,...(entry.phonetics||[]).map(item=>item.text)]).filter(looksLikeFullIpa);
+      if(texts[0])return texts[0];
+    }
+  }catch{}
+  return await fetchSecondaryDictionaryIpa(term)||fallbackCourseIpa(term);
 }
 async function lookupFullIpa(word){
   const parts=norm(word).split(' ').filter(Boolean);
@@ -1091,7 +1111,7 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
   const reviewTotal=groups.errorWords+groups.curveReview+groups.frequentErrors+groups.learnedReview;
   $('planSummary').textContent=next.awaitingCorrection?'等待今天批改后生成':(words.length?`本次构成：新词 ${groups.newWords} 个｜错词复习 ${groups.errorWords} 个｜间隔复习 ${groups.curveReview} 个`:'');
   const state=data.wordState||rebuildWordState();
-  const metas=allMetas();$('dictationList').innerHTML=words.map((x,i)=>{const progress=state[norm(x.word)],detail=itemFor(x.word,metas);const reason=(x.tag||'').includes('错词')?'因上次默写出错，需要优先复习':(x.tag||'').includes('新词')?'新学习的单词，首次进入默写':'按间隔复习曲线抽取';const status=progress?`${reason}｜已错 ${progress.errors} 次；下次复习 ${progress.nextDue}`:`${reason}｜首次出现或基础抽查`;return `<div class="word"><div class="word-title"><b>${i+1}.</b> ${highlightEnglish(x.word)} <button type="button" class="speak-word" data-speak="${escapeHtml(x.word)}" aria-label="朗读 ${escapeHtml(x.word)}">🔊</button><button type="button" class="dictionary-detail-button" data-dictionary-detail="${escapeHtml(x.word)}">词典详情</button><span class="tag">${escapeHtml(x.tag||'')}</span></div><small class="word-detail"><b>拼读分块：</b>${phonicsBreakdownHtml(x.word)} ｜ ${ipaStatusHtml(x.word,detail.ipa)} ｜ 中文：${escapeHtml(detail.gloss||'请按教材核对中文')}</small><small class="phonics-detail">拼读提示：${escapeHtml(detail.phonics||'请按教材核对')}</small><small class="word-status">${escapeHtml(status)}</small></div>`}).join('')||(next.awaitingCorrection?'<p>请先勾选今天写错的单词并点击“保存错词并生成明天复习”。保存后，系统才会根据今天的结果、历史错词和记忆曲线生成下一次清单。</p>':'<p>暂时没有需要默写的单词。</p>');
+  const metas=allMetas();$('dictationList').innerHTML=words.map((x,i)=>{const progress=state[norm(x.word)],detail=itemFor(x.word,metas);const reason=(x.tag||'').includes('错词')?'因上次默写出错，需要优先复习':(x.tag||'').includes('新词')?'新学习的单词，首次进入默写':'按间隔复习曲线抽取';const status=progress?`${reason}｜已错 ${progress.errors} 次；下次复习 ${progress.nextDue}`:`${reason}｜首次出现或基础抽查`;return `<div class="word"><div class="word-title"><b>${i+1}.</b> <span class="phonics-word">${phonicsBreakdownHtml(x.word)}</span> <button type="button" class="speak-word" data-speak="${escapeHtml(x.word)}" aria-label="朗读 ${escapeHtml(x.word)}">🔊</button><button type="button" class="dictionary-detail-button" data-dictionary-detail="${escapeHtml(x.word)}">词典详情</button><span class="tag">${escapeHtml(x.tag||'')}</span></div><small class="word-detail">${ipaStatusHtml(x.word,detail.ipa)} ｜ 中文：${escapeHtml(detail.gloss||'请按教材核对中文')}</small><small class="phonics-detail">拼读提示：${escapeHtml(detail.phonics||'请按教材核对')}</small><small class="word-status">${escapeHtml(status)}</small></div>`}).join('')||(next.awaitingCorrection?'<p>请先勾选今天写错的单词并点击“保存错词并生成明天复习”。保存后，系统才会根据今天的结果、历史错词和记忆曲线生成下一次清单。</p>':'<p>暂时没有需要默写的单词。</p>');
   primeFullIpas(words);primeMissingGlosses(words);
   const health=planHealth(next.target,words);
   $('planNote').textContent=next.awaitingCorrection?'明天固定的 5 个新词可在上方“今天的新词”中预习；复习词必须等今天批改保存后才会定稿。':(!health.ok?`清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用此清单，并联系维护者。`:`按当前安排生成：新词 ${groups.newWords} 个；复习 ${reviewTotal} 个（错词 ${groups.errorWords}＋间隔 ${groups.curveReview}，上限 ${groups.newWords*5} 个）；本次共 ${words.length} 个。`);
@@ -1176,9 +1196,9 @@ function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScor
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function highlightEnglish(word){return escapeHtml(word).replace(/[aeiou]/gi,letter=>`<em class="vowel-mark">${letter}</em>`);}
 function highlightIpa(ipa){return escapeHtml(ipa).replace(/[iɪeɛæɑɒɔʊuʌəɜɐɚ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
-const PHONICS_RED_GROUPS=['ture','tion','sion','igh','air','ear','are','ure','tch','dge','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
-function highlightPhonicsPart(part){const source=String(part||''),lower=source.toLowerCase();let output='',index=0;while(index<source.length){const group=PHONICS_RED_GROUPS.find(item=>lower.startsWith(item,index));if(group){output+='<em class="phonics-red-group">'+escapeHtml(source.slice(index,index+group.length))+'</em>';index+=group.length;continue;}const char=source[index];output+=/[aeiouy]/i.test(char)?'<em class="vowel-mark">'+escapeHtml(char)+'</em>':escapeHtml(char);index++;}return output;}
-function phonicsBreakdownHtml(word){const chunks=syllableHint(word).split(/\s*·\s*/).filter(Boolean);return chunks.map(highlightPhonicsPart).join('<span class="phonics-separator"> · </span>')||escapeHtml(word);}
+const PHONICS_RED_GROUPS=['ture','tion','sion','igh','air','ear','are','ure','tch','dge','shr','thr','sch','spl','spr','str','scr','squ','bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
+function phonicsUnitsHtml(part){const source=String(part||''),lower=source.toLowerCase(),units=[];let index=0;while(index<source.length){const group=PHONICS_RED_GROUPS.find(item=>lower.startsWith(item,index));if(group){units.push('<em class="phonics-red-group">'+escapeHtml(source.slice(index,index+group.length))+'</em>');index+=group.length;continue;}const char=source[index];units.push(/[aeiouy]/i.test(char)?'<em class="vowel-mark">'+escapeHtml(char)+'</em>':escapeHtml(char));index++;}return units.join('<span class="phonics-separator"> · </span>');}
+function phonicsBreakdownHtml(word){return String(word||'').trim().split(/\s+/).filter(Boolean).map(phonicsUnitsHtml).join('<span class="phrase-separator"> / </span>')||escapeHtml(word);}
 function correctionWords(){return [...document.querySelectorAll('#correctionWords input:checked')].map(x=>norm(x.value));}
 function draftForDate(date){try{const draft=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null');return draft?.date===date?draft:null;}catch{return null;}}
 function normalizeLetterErrors(value){const result={};if(!value||typeof value!=='object')return result;Object.entries(value).forEach(([word,indices])=>{const clean=[...new Set((Array.isArray(indices)?indices:[]).map(Number).filter(Number.isInteger))];if(clean.length)result[norm(word)]=clean;});return result;}
@@ -1211,7 +1231,7 @@ function renderCorrectionPicker(){
   const {target:date,list:planned}=currentPlan(),master=masterPlanFor(date);$('studyDate').value=date;const picker=$('correctionDatePicker'),previewOnly=date>realToday();
   picker.innerHTML=correctionDates().map(day=>'<option value="'+day+'">'+dateLabel(day)+(day>realToday()?'（明天待默写，仅查看）':(data.records.some(r=>r.date===day&&!r.seed)?'（已批改，可修改）':'（可补批改）'))+'</option>').join('');picker.value=date;
   const list=sortCorrectionItems(planned.length?planned:(master?.words||[]).map(x=>({...x,tag:'当天新词'}))),existing=data.records.find(record=>record.date===date),draft=draftForDate(date),savedDetails=normalizeLetterErrors(existing?.letterErrors||draft?.letterErrors),selected=new Set(parseEntries($('errorWords').value).map(x=>x.word));$('correctionDate').textContent=date;
-  const counts=allErrorCounts(),metas=allMetas();$('correctionWords').innerHTML=list.length?list.map((x,i)=>{const detail=itemFor(x.word,metas),count=counts[norm(x.word)]||0,last=latestErrorDate(x.word),word=norm(x.word),indices=savedDetails[word]||(selected.has(word)?[-1]:[]),status=indices.length?'wrong':automaticCorrectionStatus(word,date,existing),statusText={known:'会了',unfamiliar:'不熟',wrong:'错了'}[status];return '<label class="correction-choice '+(previewOnly?'preview-only':'')+'" data-status="'+status+'"><input data-correction-word="'+escapeHtml(word)+'" type="checkbox" value="'+escapeHtml(x.word)+'" '+(indices.length?'checked':'')+' '+(previewOnly?'disabled':'')+' aria-label="'+escapeHtml(x.word)+' 整词错误"><span>'+ (i+1)+'. <b>'+highlightEnglish(x.word)+'</b> <span class="auto-status auto-status-'+status+'">'+statusText+'</span> <button type="button" class="speak-word" data-speak="'+escapeHtml(x.word)+'" aria-label="朗读 '+escapeHtml(x.word)+'">🔊</button> <button type="button" class="dictionary-detail-button" data-dictionary-detail="'+escapeHtml(x.word)+'">词典详情</button><small><b>拼读分块：</b>'+phonicsBreakdownHtml(x.word)+' ｜ '+ipaStatusHtml(x.word,detail.ipa)+' ｜ 中文：'+escapeHtml(detail.gloss||'请按教材核对中文')+'</small><small class="phonics-detail">拼读提示：'+escapeHtml(detail.phonics||'请按教材核对')+'</small><small>'+escapeHtml(x.tag||'')+'｜历史错误 '+count+' 次'+(last?'｜最近 '+last:'')+'</small>'+letterPickerHtml(x.word,indices,previewOnly)+'</span></label>';}).join(''):'<p>这一天暂时没有可供批改的默写词。</p>';
+  const counts=allErrorCounts(),metas=allMetas();$('correctionWords').innerHTML=list.length?list.map((x,i)=>{const detail=itemFor(x.word,metas),count=counts[norm(x.word)]||0,last=latestErrorDate(x.word),word=norm(x.word),indices=savedDetails[word]||(selected.has(word)?[-1]:[]),status=indices.length?'wrong':automaticCorrectionStatus(word,date,existing),statusText={known:'会了',unfamiliar:'不熟',wrong:'错了'}[status];return '<label class="correction-choice '+(previewOnly?'preview-only':'')+'" data-status="'+status+'"><input data-correction-word="'+escapeHtml(word)+'" type="checkbox" value="'+escapeHtml(x.word)+'" '+(indices.length?'checked':'')+' '+(previewOnly?'disabled':'')+' aria-label="'+escapeHtml(x.word)+' 整词错误"><span>'+ (i+1)+'. <b class="phonics-word">'+phonicsBreakdownHtml(x.word)+'</b> <span class="auto-status auto-status-'+status+'">'+statusText+'</span> <button type="button" class="speak-word" data-speak="'+escapeHtml(x.word)+'" aria-label="朗读 '+escapeHtml(x.word)+'">🔊</button> <button type="button" class="dictionary-detail-button" data-dictionary-detail="'+escapeHtml(x.word)+'">词典详情</button><small>'+ipaStatusHtml(x.word,detail.ipa)+' ｜ 中文：'+escapeHtml(detail.gloss||'请按教材核对中文')+'</small><small class="phonics-detail">拼读提示：'+escapeHtml(detail.phonics||'请按教材核对')+'</small><small>'+escapeHtml(x.tag||'')+'｜历史错误 '+count+' 次'+(last?'｜最近 '+last:'')+'</small>'+letterPickerHtml(x.word,indices,previewOnly)+'</span></label>';}).join(''):'<p>这一天暂时没有可供批改的默写词。</p>';
   primeMissingGlosses(list);$('saveAndPlan').disabled=previewOnly;if(previewOnly)$('lateCorrectionHint').textContent='正在查看系统生成的明天默写词：仅供预习、朗读和复制，明天默写后再回来批改。';
   document.querySelectorAll('#correctionWords [data-letter-word]').forEach(button=>button.onclick=event=>{event.preventDefault();event.stopPropagation();const word=button.dataset.letterWord,current=letterErrorsFromDom()[norm(word)]||[],next=new Set(current.includes(-1)?[]:current),index=+button.dataset.letterIndex;next.has(index)?next.delete(index):next.add(index);setWordLetterSelection(word,[...next]);updateWordErrorState(word,date,existing);syncCheckedErrors();});
   document.querySelectorAll('#correctionWords [data-letter-all]').forEach(button=>button.onclick=event=>{event.preventDefault();event.stopPropagation();const word=button.dataset.letterAll;setWordLetterSelection(word,button.classList.contains('is-wrong')?[]:[-1]);updateWordErrorState(word,date,existing);syncCheckedErrors();});
@@ -1379,7 +1399,7 @@ async function primeLocalDictionaryDetails(items){
   try{for(const word of missing){const hits=await localDictionarySession.lookup({phrase:word,max:6});const selected=(hits||[]).map(String).find(x=>norm(x)===word);if(!selected)continue;const definitions=await localDictionarySession.lookup(selected);const text=(definitions||[]).map(dictionaryPlainText).filter(Boolean).join('\n\n');if(!text)continue;data.dictionaryDetails[word]={...(data.dictionaryDetails[word]||{}),...compactDictionaryInfo(word,text)};changed=true;}if(changed){save();render();}}
   catch(err){console.warn('本机词典补齐失败：',err);}finally{localDictionaryPriming=false;}
 }
-async function fetchOnlineDictionaryEntries(term){const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});if(!response.ok)throw new Error('线上词典暂未找到该词条');return response.json();}
+async function fetchOnlineDictionaryEntries(term){try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});return response.ok?response.json():[];}catch{return [];}}
 function onlineDefinitionsHtml(entries){const rows=(entries||[]).flatMap(entry=>(entry.meanings||[]).flatMap(meaning=>(meaning.definitions||[]).slice(0,2).map(definition=>({pos:meaning.partOfSpeech||'',text:definition.definition||'',example:definition.example||''})))).slice(0,6);return rows.length?'<ol class="online-definition-list">'+rows.map(row=>'<li>'+(row.pos?'<b>'+escapeHtml(row.pos)+'</b> ':'')+escapeHtml(row.text)+(row.example?'<small>'+escapeHtml(row.example)+'</small>':'')+'</li>').join('')+'</ol>':'<p class="help">线上词典没有可显示的详细释义。</p>';}
 async function showDictionaryDetail(term){
   const word=norm(term),dialog=$('dictionaryDetailDialog'),box=$('dictionaryDetailContent');if(!word||!dialog||!box)return;
