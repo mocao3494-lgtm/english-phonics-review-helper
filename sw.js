@@ -1,4 +1,4 @@
-const CACHE='phonics-helper-v26';
+const CACHE='phonics-helper-v28';
 const APP_SHELL=[
   './',
   './index.html',
@@ -12,7 +12,6 @@ const APP_SHELL=[
   './mastery-baseline.js',
   './planner.js',
   './storage.js',
-  './vendor/local-mdict-loader.js',
   './app.js'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
