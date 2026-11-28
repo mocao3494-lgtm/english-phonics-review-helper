@@ -977,7 +977,13 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
   const late=target<realToday(),skipDictation=!reviewMode&&!dayPreference(target).dictate;
   $('lateCorrectionHint').textContent=late?`正在补录 ${dateLabel(target)}：保存后会按补录的错词重新生成 ${dateLabel(plus(target,1))} 起尚未批改的复习清单。`:'';
   $('saveAndPlan').textContent=late?`③ 保存 ${target} 的错词，并生成 ${plus(target,1)} 复习`:'③ 保存错词并生成下一次复习';
-  ['pasteCard','correctionBox','saveAndPlan'].forEach(id=>$(id)?.classList.toggle('hidden',skipDictation));
+  const currentPasteCard=$('pasteCard');
+  if(currentPasteCard){currentPasteCard.classList.toggle('hidden',skipDictation);currentPasteCard.hidden=skipDictation;}
+  ['correctionBox','saveAndPlan'].forEach(id=>$(id)?.classList.toggle('hidden',skipDictation));
+  const nextPasteCard=$('nextPasteCard');
+  if(nextPasteCard){nextPasteCard.open=skipDictation&&!next.awaitingCorrection;}
+  const nextPasteHeading=$('nextPasteHeading');
+  if(nextPasteHeading)nextPasteHeading.textContent=skipDictation?'下一次待默写词 · 已自动生成':'下一次待默写词 · 保存当天批改后自动生成';
   const skipNotice=$('skipDictationNotice');
   if(skipNotice){
     skipNotice.classList.toggle('hidden',!skipDictation);
