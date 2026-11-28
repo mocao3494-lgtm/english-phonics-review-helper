@@ -957,9 +957,15 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
   if(last||Object.values(data.tests||{}).some(x=>x!=='')){['analysis','checkPlan','weekend','history','progress','weekReport'].forEach(id=>$(id).classList.remove('hidden'));}
   $('nextDate').textContent='（'+next.target+'）';
-  const late=target<realToday();
+  const late=target<realToday(),skipDictation=!reviewMode&&!dayPreference(target).dictate;
   $('lateCorrectionHint').textContent=late?`正在补录 ${dateLabel(target)}：保存后会按补录的错词重新生成 ${dateLabel(plus(target,1))} 起尚未批改的复习清单。`:'';
   $('saveAndPlan').textContent=late?`③ 保存 ${target} 的错词，并生成 ${plus(target,1)} 复习`:'③ 保存错词并生成下一次复习';
+  ['pasteCard','correctionBox','saveAndPlan'].forEach(id=>$(id)?.classList.toggle('hidden',skipDictation));
+  const skipNotice=$('skipDictationNotice');
+  if(skipNotice){
+    skipNotice.classList.toggle('hidden',!skipDictation);
+    skipNotice.textContent=skipDictation?`今天已安排“不默写”：无需出题、无需批改。已背的新词和到期错词会自动留到 ${dateLabel(next.target)} 的下一次默写；请在下方“下一次待默写词”核对即可。`:'';
+  }
   const words=next.list.length?next.list:[];
   const groups={newWords:0,errorWords:0,frequentErrors:0,learnedReview:0,other:0};words.forEach(x=>{const tag=x.tag||'';if(tag.includes('新词'))groups.newWords++;else if(tag.includes('错词'))groups.errorWords++;else if(tag.includes('高频'))groups.frequentErrors++;else if(tag.includes('已学'))groups.learnedReview++;else groups.other++;});
   $('planSummary').textContent=next.awaitingCorrection?'等待今天批改后生成':(words.length?`本次构成：新词 ${groups.newWords} 个｜错词复习 ${groups.errorWords} 个｜高频错词 ${groups.frequentErrors} 个｜已学复习 ${groups.learnedReview} 个`:'');
