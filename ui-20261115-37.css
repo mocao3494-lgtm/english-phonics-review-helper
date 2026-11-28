@@ -131,3 +131,6 @@
 
 /* 单词清单必须始终展示；把较长的薄弱分析改为按需展开。 */
 .compact-analysis{padding:0;overflow:hidden}.compact-analysis>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;color:#145a4c}.compact-analysis>summary::-webkit-details-marker{display:none}.compact-analysis>summary span:first-child{display:grid;gap:3px}.compact-analysis>summary small{font-size:.84rem;font-weight:500;color:#6a8179}.compact-analysis[open]>summary{border-bottom:1px dashed #c9e0d6}.compact-analysis-body{padding:0 18px 16px}@media(max-width:640px){.compact-analysis>summary{padding:14px}.compact-analysis-body{padding:0 14px 14px}}
+
+/* 未来 7 天默认收起，手机上先保留更紧凑的今日学习视图。 */
+.day-schedule-card:not([open])>summary{border-bottom:0}.day-schedule-card:not([open]){margin-bottom:10px}
