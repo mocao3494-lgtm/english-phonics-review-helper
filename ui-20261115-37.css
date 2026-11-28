@@ -120,3 +120,6 @@
 .day-schedule-row label{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700;color:#125c4d;cursor:pointer}
 .day-schedule-row input{width:20px;height:20px;accent-color:#0f806a;cursor:pointer}.day-schedule-row small{color:#5b746e;line-height:1.45}
 @media(max-width:760px){.day-schedule-card summary{padding:14px 15px;font-size:1rem}.day-schedule-card summary small{display:none}.day-schedule-card>.help{padding:0 15px 12px}.day-schedule-row{grid-template-columns:1fr 1fr;gap:9px;padding:13px}.day-schedule-row b,.day-schedule-row small{grid-column:1/-1}.day-schedule-row label{min-height:34px;font-size:1rem}}
+
+/* 不默写当天不显示空白“本次默写词”卡片，避免误认为下一次清单没有生成。 */
+#pasteCard[hidden]{display:none!important}
