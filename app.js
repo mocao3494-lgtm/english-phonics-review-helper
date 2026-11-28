@@ -762,11 +762,11 @@ function planForDate(date){
   const frozen=storedPlanFor(date);
   if(frozen)return frozen;
   const yesterday=data.records.find(r=>plus(r.date,1)===date);
-  const saved=(yesterday?.nextPlan||[]).map(x=>typeof x==='string'?x:x.word).filter(Boolean);
-  const fresh=buildPlan(date).list;
-  // 基础数量为 40 加上已加入词数；课程新词优先，后续新增词持续保留在日清单容量中。
-  const merged=[...fresh,...saved.map(word=>({word,tag:'已生成默写'}))];
-  const seen=new Set();return merged.filter(x=>!seen.has(norm(x.word))&&seen.add(norm(x.word))).slice(0,baseTargetCount(date));
+  const saved=cloneItems(yesterday?.nextPlan||[]);
+  // 同一份清单只做一次“固定新词置前 + 原顺序保留”的规范化。
+  // 复制、打印和翌日批改都会读取它，不能再混入一次重新生成后的随机顺序。
+  if(saved.length)return baseDictationItems(date,saved);
+  return baseDictationItems(date,buildPlan(date).list);
 }
 function planHealth(date,list){
   const required=(masterPlanFor(date)?.words||[]).map(x=>norm(x.word));
@@ -917,7 +917,18 @@ async function copyTextFrom(boxId,emptyMessage,successMessage){
   catch{box.focus();box.select();document.execCommand('copy');showSaveToast(successMessage);}
 }
 async function copyPasteWords(){return copyTextFrom('pasteWordList','当前没有可复制的默写词。','已复制本次默写词，可直接粘贴到其他软件。');}
-async function copyNextPasteWords(){return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词，可直接粘贴到其他软件。');}
+async function copyNextPasteWords(){
+  const next=nextPlan();
+  if(next.awaitingCorrection||!next.list.length){
+    alert('请先保存当天批改结果，再复制下一次待默写词。');
+    return;
+  }
+  // 点击复制即冻结这份排序；第二天批改页、打印作业和复制文本读取同一份清单。
+  data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
+  data.printedPlans[next.target]=cloneItems(next.list);
+  save();
+  return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词；明天批改会保持完全相同的顺序。');
+}
 function render(){const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
   renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderStudyShiftHint();renderLearningBaseline();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
@@ -1007,7 +1018,7 @@ function saveRecord(){
   const record={date,newWords,errors,letterErrors,nextNewWords,newItems,errorItems,nextNewItems,dictationItems:cloneItems(dictationItems),reviewedWords:reviewedWords.length?reviewedWords:newWords,khan:$('khanDone').value,masterFocus:master?.focus||''};
   data.records.push(record);data.records.sort((a,b)=>a.date.localeCompare(b.date));invalidateUncorrectedFuturePlans(date);rebuildWordState();
   // 保存下一次清单；明天录入批改结果后，系统就知道哪些词实际参与过默写。
-  record.nextPlan=buildPlan(plus(date,1)).list;
+  record.nextPlan=planForDate(plus(date,1));
   clearDraft();save();render();const next=nextPlan(),health=planHealth(next.target,next.list);if(!health.ok){alert(`已保存今天的错词，但下一次清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用该清单。`);return;}const nextCard=$('nextPasteCard');if(nextCard){nextCard.open=true;setTimeout(()=>nextCard.scrollIntoView({behavior:'smooth',block:'center'}),80);}const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;showActionToast(`已保存 ${date}：错词 ${errors.length} 个；已生成 ${next.target} 的 ${next.list.length} 个待默写单词，现在可直接复制。`,backupDue?'导出备份':'',backupDue?()=>$('exportData').click():undefined);
 }
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
