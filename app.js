@@ -855,6 +855,9 @@ function looksLikeFullIpaForWord(word,value){
 }
 function cachedFullIpa(word){const cached=String(data.fullIpaCache?.[norm(word)]||'').trim();return looksLikeFullIpaForWord(word,cached)?cached:'';}
 const MANUAL_IPA_VARIANTS={
+  clown:{us:'/klaʊn/',uk:'/klaʊn/'},'film star':{us:'/fɪlm stɑːr/',uk:'/fɪlm stɑː/'},'pop star':{us:'/pɑːp stɑːr/',uk:'/pɒp stɑː/'},
+  treasure:{us:'/ˈtreʒər/',uk:'/ˈtreʒə(r)/'},pirate:{us:'/ˈpaɪrət/',uk:'/ˈpaɪrət/'},dentist:{us:'/ˈdentɪst/',uk:'/ˈdentɪst/'},
+  doctor:{us:'/ˈdɑːktər/',uk:'/ˈdɒktə(r)/'},nurse:{us:'/nɜːrs/',uk:'/nɜːs/'},farmer:{us:'/ˈfɑːrmər/',uk:'/ˈfɑːmə(r)/'},costume:{us:'/ˈkɑːstuːm/',uk:'/ˈkɒstjuːm/'},
   tractor:{us:'/ˈtræktər/',uk:'/ˈtræktə(r)/'},naughty:{us:'/ˈnɑːti/',uk:'/ˈnɔːti/'},
   winning:{us:'/ˈwɪnɪŋ/',uk:'/ˈwɪnɪŋ/'},ground:{us:'/ɡraʊnd/',uk:'/ɡraʊnd/'},
   playing:{us:'/ˈpleɪɪŋ/',uk:'/ˈpleɪɪŋ/'},'wake up':{us:'/weɪk ʌp/',uk:'/weɪk ʌp/'},
@@ -870,8 +873,9 @@ function ipaVariantsFor(word,fallback=''){
 function ipaStatusHtml(word,ipa){
   const variants=ipaVariantsFor(word,ipa);
   if(variants.us&&variants.uk)return '美 '+highlightIpa(variants.us)+' ｜ 英 '+highlightIpa(variants.uk);
-  if(variants.us)return '美 '+highlightIpa(variants.us)+' ｜ 英：正在补齐…';
-  if(variants.uk)return '美：正在补齐… ｜ 英 '+highlightIpa(variants.uk);
+  // 线上词典常只给一种地区版本；已有完整音标就直接展示，不能误写成另一版本“缺失”。
+  if(variants.us)return '音标（美） '+highlightIpa(variants.us);
+  if(variants.uk)return '音标（英） '+highlightIpa(variants.uk);
   if(variants.single)return '音标（词典单一版本） '+highlightIpa(variants.single);
   return (ipaRetryCounts.get(norm(word))||0)>=IPA_MAX_RETRIES?'完整音标暂未查到（刷新可重试）':'完整音标正在补齐…';
 }
