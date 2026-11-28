@@ -21,6 +21,8 @@ data.customWords=Array.isArray(data.customWords)?data.customWords:[];
 data.parentAddedLedger=Array.isArray(data.parentAddedLedger)?data.parentAddedLedger:[];
 // 完整音标独立缓存：课程表的 ipa 字段原先保存的是“拼读提示”，不能再当作整词音标展示。
 data.fullIpaCache=data.fullIpaCache&&typeof data.fullIpaCache==='object'&&!Array.isArray(data.fullIpaCache)?data.fullIpaCache:{};
+// 英/美音标分开保存；旧版只有一个 fullIpaCache，仍可作为临时参考，不会丢失。
+data.ipaVariants=data.ipaVariants&&typeof data.ipaVariants==='object'&&!Array.isArray(data.ipaVariants)?data.ipaVariants:{};
 // 只保存从用户本机 MDX 查询到的精简字段；不保存或上传整本词典内容。
 data.dictionaryDetails=data.dictionaryDetails&&typeof data.dictionaryDetails==='object'&&!Array.isArray(data.dictionaryDetails)?data.dictionaryDetails:{};
 const CUSTOM_DATE_FIX_VERSION='2026-11-20-material-words-preserve-plan-v5';
@@ -851,8 +853,25 @@ function looksLikeFullIpaForWord(word,value){
   return letters.length<5||sounds.length>=3;
 }
 function cachedFullIpa(word){const cached=String(data.fullIpaCache?.[norm(word)]||'').trim();return looksLikeFullIpaForWord(word,cached)?cached:'';}
+const MANUAL_IPA_VARIANTS={
+  tractor:{us:'/ˈtræktər/',uk:'/ˈtræktə(r)/'},naughty:{us:'/ˈnɑːti/',uk:'/ˈnɔːti/'},
+  winning:{us:'/ˈwɪnɪŋ/',uk:'/ˈwɪnɪŋ/'},ground:{us:'/ɡraʊnd/',uk:'/ɡraʊnd/'},
+  playing:{us:'/ˈpleɪɪŋ/',uk:'/ˈpleɪɪŋ/'},'wake up':{us:'/weɪk ʌp/',uk:'/weɪk ʌp/'},
+  doing:{us:'/ˈduːɪŋ/',uk:'/ˈduːɪŋ/'},wednesday:{us:'/ˈwenzdeɪ/',uk:'/ˈwenzdeɪ/'}
+};
+function ipaVariantsFor(word,fallback=''){
+  const key=norm(word),saved=data.ipaVariants?.[key]||{},manual=MANUAL_IPA_VARIANTS[key]||{};
+  const us=[saved.us,manual.us].find(value=>looksLikeFullIpaForWord(word,value))||'';
+  const uk=[saved.uk,manual.uk].find(value=>looksLikeFullIpaForWord(word,value))||'';
+  const single=[saved.single,cachedFullIpa(word),fallback].find(value=>looksLikeFullIpaForWord(word,value))||'';
+  return {us,uk,single};
+}
 function ipaStatusHtml(word,ipa){
-  if(ipa)return '音标 '+highlightIpa(ipa);
+  const variants=ipaVariantsFor(word,ipa);
+  if(variants.us&&variants.uk)return '美 '+highlightIpa(variants.us)+' ｜ 英 '+highlightIpa(variants.uk);
+  if(variants.us)return '美 '+highlightIpa(variants.us)+' ｜ 英：正在补齐…';
+  if(variants.uk)return '美：正在补齐… ｜ 英 '+highlightIpa(variants.uk);
+  if(variants.single)return '音标（词典单一版本） '+highlightIpa(variants.single);
   return (ipaRetryCounts.get(norm(word))||0)>=IPA_MAX_RETRIES?'完整音标暂未查到（刷新可重试）':'完整音标正在补齐…';
 }
 function syllableHint(word){
@@ -890,6 +909,28 @@ const COURSE_IPA_FALLBACK={
   'naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
 };
 function fallbackCourseIpa(term){return COURSE_IPA_FALLBACK[norm(term)]||'';}
+function ipaVariantsFromEntries(entries){
+  const phonetics=(entries||[]).flatMap(entry=>[
+    ...(entry?.phonetics||[]).map(item=>({ipa:item?.text||'',audio:item?.audio||''})),
+    entry?.phonetic?{ipa:entry.phonetic,audio:''}:null
+  ]).filter(Boolean).filter(item=>looksLikeFullIpa(item.ipa));
+  const pick=pattern=>phonetics.find(item=>pattern.test(String(item.audio||'')))?.ipa||'';
+  return {us:pick(/(?:[_-]us[_-]|us\.mp3|en-us)/i),uk:pick(/(?:[_-]uk[_-]|uk\.mp3|en-uk|_gb[_-]|gb\.mp3)/i),single:phonetics[0]?.ipa||''};
+}
+async function fetchDictionaryIpaVariants(term){
+  const parts=norm(term).split(' ').filter(Boolean);
+  if(parts.length>1){
+    const values=await Promise.all(parts.map(fetchDictionaryIpaVariants));
+    const join=key=>values.every(item=>item[key])?'/'+values.map(item=>item[key].slice(1,-1)).join(' ')+'/':'';
+    return {us:join('us'),uk:join('uk'),single:join('single')};
+  }
+  try{
+    const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});
+    if(response.ok){const variants=ipaVariantsFromEntries(await response.json());if(variants.us||variants.uk||variants.single)return variants;}
+  }catch{}
+  const single=await fetchSecondaryDictionaryIpa(term)||fallbackCourseIpa(term);
+  return {us:'',uk:'',single};
+}
 async function fetchSecondaryDictionaryIpa(term){
   try{
     const response=await fetch('https://freedictionaryapi.com/api/v1/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});
@@ -901,15 +942,8 @@ async function fetchSecondaryDictionaryIpa(term){
   }catch{return '';}
 }
 async function fetchDictionaryIpa(term){
-  try{
-    const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(term),{signal:AbortSignal.timeout(5500)});
-    if(response.ok){
-      const entries=await response.json();
-      const texts=(entries||[]).flatMap(entry=>[entry.phonetic,...(entry.phonetics||[]).map(item=>item.text)]).filter(looksLikeFullIpa);
-      if(texts[0])return texts[0];
-    }
-  }catch{}
-  return await fetchSecondaryDictionaryIpa(term)||fallbackCourseIpa(term);
+  const variants=await fetchDictionaryIpaVariants(term);
+  return variants.us||variants.uk||variants.single||'';
 }
 async function lookupFullIpa(word){
   const parts=norm(word).split(' ').filter(Boolean);
@@ -929,16 +963,17 @@ async function lookupFullIpa(word){
 async function primeFullIpas(items){
   if(ipaLookupRunning||typeof fetch!=='function')return;
   const words=[...new Set((items||[]).map(item=>norm(typeof item==='string'?item:item.word||'')).filter(Boolean))]
-    .filter(word=>!cachedFullIpa(word)&&(ipaRetryCounts.get(word)||0)<IPA_MAX_RETRIES&&!itemFor(word).ipa);
+    .filter(word=>!data.ipaVariants?.[word]?.checked&&(ipaRetryCounts.get(word)||0)<IPA_MAX_RETRIES&&!MANUAL_IPA_VARIANTS[word]);
   if(!words.length)return;
   ipaLookupRunning=true;let changed=false;const retries=[];
   try{
     // 线上词典可同时查询 6 个；短语按组成词并行获取并合成 IPA，减少等待时间。
     for(let index=0;index<words.length;index+=6){
       const batch=words.slice(index,index+6);
-      const found=await Promise.all(batch.map(async word=>[word,await lookupFullIpa(word)]));
-      found.forEach(([word,ipa])=>{
-        if(ipa){data.fullIpaCache[word]=ipa;ipaRetryCounts.delete(word);changed=true;return;}
+      const found=await Promise.all(batch.map(async word=>[word,await fetchDictionaryIpaVariants(word)]));
+      found.forEach(([word,variants])=>{
+        const ipa=variants.us||variants.uk||variants.single||'';
+        if(ipa){data.ipaVariants[word]={...variants,checked:true};data.fullIpaCache[word]=ipa;ipaRetryCounts.delete(word);changed=true;return;}
         const tries=(ipaRetryCounts.get(word)||0)+1;ipaRetryCounts.set(word,tries);
         if(tries<IPA_MAX_RETRIES)retries.push(word);
       });
