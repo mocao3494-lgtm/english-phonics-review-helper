@@ -835,7 +835,8 @@ let ipaLookupRunning=false;
 const ipaLookupAttempted=new Set();
 function looksLikeFullIpa(value){
   const text=String(value||'').trim();
-  return /^\/[^/]+\/$/.test(text)&&!/→|；|常见|按词块|先划分|听音后写/.test(text);
+  // /pr/、/f/ 这类只有辅音的片段是拼读块，不是单词音标；完整 IPA 至少要有一个元音音素。
+  return /^\/[^/]+\/$/.test(text)&&/[iɪeɛæɑɒɔʊuʌəɜɐɚɨɯɤøœ]/.test(text)&&!/→|；|常见|按词块|先划分|听音后写/.test(text);
 }
 function cachedFullIpa(word){return String(data.fullIpaCache?.[norm(word)]||'').trim();}
 function itemFor(word, metas=[]){
@@ -873,8 +874,8 @@ async function primeFullIpas(items){
   if(!words.length)return;
   ipaLookupRunning=true;let changed=false;
   try{
-    for(let index=0;index<words.length;index+=4){
-      const batch=words.slice(index,index+4);
+    for(let index=0;index<words.length;index+=12){
+      const batch=words.slice(index,index+12);
       const found=await Promise.all(batch.map(async word=>[word,await lookupFullIpa(word)]));
       found.forEach(([word,ipa])=>{ipaLookupAttempted.add(word);if(ipa){data.fullIpaCache[word]=ipa;changed=true;}});
     }
