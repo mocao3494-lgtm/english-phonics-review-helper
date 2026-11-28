@@ -67,7 +67,7 @@ const dayPreference=date=>{
   const value=data.dayPreferences?.[date]||{};
   return {learn:value.learn!==false,dictate:value.dictate!==false};
 };
-const daysBetween=(from,to)=>Math.round((new Date(to+'T12:00:00')-new Date(from+'T12:00:00))/86400000);
+const daysBetween=(from,to)=>Math.round((new Date(to+'T12:00:00')-new Date(from+'T12:00:00'))/86400000);
 function shiftedMasterPlans(){
   const rules=[...data.studyShifts].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x?.sourceDate||'')&&/^\d{4}-\d{2}-\d{2}$/.test(x?.actualDate||'')).sort((a,b)=>a.sourceDate.localeCompare(b.sourceDate));
   const bySource=new Map(rules.map(x=>[x.sourceDate,x]));
