@@ -985,8 +985,9 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
   if(nextPasteCard){nextPasteCard.open=false;}
   const nextPasteHeading=$('nextPasteHeading');
   if(nextPasteHeading)nextPasteHeading.textContent=skipDictation?'下一次待默写词 · 已自动生成（点击查看 / 复制）':'下一次待默写词 · 保存当天批改后自动生成';
+  // 单词卡是每日核对和批改的核心内容：即使当天不默写，也始终完整显示。
   const planCard=$('plan');
-  if(planCard){planCard.classList.toggle('hidden',skipDictation);planCard.hidden=skipDictation;}
+  if(planCard){planCard.classList.remove('hidden');planCard.hidden=false;}
   const skipNotice=$('skipDictationNotice');
   if(skipNotice){
     skipNotice.classList.toggle('hidden',!skipDictation);
