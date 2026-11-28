@@ -123,3 +123,8 @@
 
 /* 不默写当天不显示空白“本次默写词”卡片，避免误认为下一次清单没有生成。 */
 #pasteCard[hidden]{display:none!important}
+
+/* 跳过默写日使用紧凑摘要；详细单词卡会隐藏，避免同一份清单重复占满页面。 */
+#plan[hidden]{display:none!important}
+.compact-next-paste{margin-top:8px}
+@media(max-width:640px){.compact-next-paste summary{padding:13px 0 8px}.compact-next-paste textarea{min-height:108px;max-height:210px}.compact-next-paste .actions button{width:100%}}
