@@ -948,7 +948,7 @@ function renderPasteList(){
   const next=nextPlan(),nextWords=next.awaitingCorrection?[]:pasteWords(next.list);
   nextBox.value=nextWords.join('\n');
   $('nextPasteWordCount').textContent=next.awaitingCorrection?'请先保存当天的批改结果；系统会依据错词和记忆曲线生成下一次清单。':`${dateLabel(next.target)} · 共 ${nextWords.length} 个词（${compositionText(next.list)}；每行一个，可直接粘贴）`;
-  $('nextPasteBadge').textContent=next.awaitingCorrection?'待当天批改':'已生成';
+  $('nextPasteBadge').textContent=next.awaitingCorrection?'待当天批改':`已生成 · ${nextWords.length} 词`;
 }
 async function copyTextFrom(boxId,emptyMessage,successMessage){
   const box=$(boxId),text=box?.value||'';
@@ -981,13 +981,16 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
   if(currentPasteCard){currentPasteCard.classList.toggle('hidden',skipDictation);currentPasteCard.hidden=skipDictation;}
   ['correctionBox','saveAndPlan'].forEach(id=>$(id)?.classList.toggle('hidden',skipDictation));
   const nextPasteCard=$('nextPasteCard');
-  if(nextPasteCard){nextPasteCard.open=skipDictation&&!next.awaitingCorrection;}
+  // 跳过默写时仅展示紧凑摘要；家长需要核对或复制时再点开，避免把整份清单和详细卡片重复铺开。
+  if(nextPasteCard){nextPasteCard.open=false;}
   const nextPasteHeading=$('nextPasteHeading');
-  if(nextPasteHeading)nextPasteHeading.textContent=skipDictation?'下一次待默写词 · 已自动生成':'下一次待默写词 · 保存当天批改后自动生成';
+  if(nextPasteHeading)nextPasteHeading.textContent=skipDictation?'下一次待默写词 · 已自动生成（点击查看 / 复制）':'下一次待默写词 · 保存当天批改后自动生成';
+  const planCard=$('plan');
+  if(planCard){planCard.classList.toggle('hidden',skipDictation);planCard.hidden=skipDictation;}
   const skipNotice=$('skipDictationNotice');
   if(skipNotice){
     skipNotice.classList.toggle('hidden',!skipDictation);
-    skipNotice.textContent=skipDictation?`今天已安排“不默写”：无需出题、无需批改。已背的新词和到期错词会自动留到 ${dateLabel(next.target)} 的下一次默写；请在下方“下一次待默写词”核对即可。`:'';
+    skipNotice.textContent=skipDictation?`今天已安排“不默写”：无需出题、无需批改。下一次默写已生成在 ${dateLabel(next.target)}，共 ${next.list.length} 个词；点开下方“下一次待默写词”即可核对或复制。`:'';
   }
   const words=next.list.length?next.list:[];
   const groups={newWords:0,errorWords:0,curveReview:0,frequentErrors:0,learnedReview:0,other:0};words.forEach(x=>{const tag=x.tag||'';if(tag.includes('新词'))groups.newWords++;else if(tag.includes('错词'))groups.errorWords++;else if(tag.includes('间隔复习'))groups.curveReview++;else if(tag.includes('高频'))groups.frequentErrors++;else if(tag.includes('已学'))groups.learnedReview++;else groups.other++;});
