@@ -62,7 +62,12 @@ if(data.historicalErrorDataVersion!==HISTORICAL_ERROR_DATA_VERSION){
   localStorage.setItem(KEY,JSON.stringify(data));
 }
 data.studyShifts=Array.isArray(data.studyShifts)?data.studyShifts:[];
-const daysBetween=(from,to)=>Math.round((new Date(to+'T12:00:00')-new Date(from+'T12:00:00'))/86400000);
+data.dayPreferences=data.dayPreferences&&typeof data.dayPreferences==='object'&&!Array.isArray(data.dayPreferences)?data.dayPreferences:{};
+const dayPreference=date=>{
+  const value=data.dayPreferences?.[date]||{};
+  return {learn:value.learn!==false,dictate:value.dictate!==false};
+};
+const daysBetween=(from,to)=>Math.round((new Date(to+'T12:00:00')-new Date(from+'T12:00:00))/86400000);
 function shiftedMasterPlans(){
   const rules=[...data.studyShifts].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x?.sourceDate||'')&&/^\d{4}-\d{2}-\d{2}$/.test(x?.actualDate||'')).sort((a,b)=>a.sourceDate.localeCompare(b.sourceDate));
   const bySource=new Map(rules.map(x=>[x.sourceDate,x]));
@@ -73,9 +78,37 @@ function shiftedMasterPlans(){
     return {...plan,date:effective,originalDate:plan.date};
   });
 }
-const allMasterPlans=()=>[...(data.curriculumPlan||[]),...shiftedMasterPlans()].sort((a,b)=>a.date.localeCompare(b.date));
+const sourceMasterPlans=()=>[...(data.curriculumPlan||[]),...shiftedMasterPlans()].sort((a,b)=>a.date.localeCompare(b.date));
+function allMasterPlans(){
+  const todayDate=realToday(),result=[];let lastFuture='';
+  sourceMasterPlans().forEach(plan=>{
+    if(plan.date<todayDate){result.push(plan);return;}
+    let effective=plan.date;
+    if(lastFuture&&effective<=lastFuture)effective=plus(lastFuture,1);
+    while(!dayPreference(effective).learn)effective=plus(effective,1);
+    lastFuture=effective;
+    result.push({...plan,date:effective,originalDate:plan.originalDate||plan.date});
+  });
+  return result.sort((a,b)=>a.date.localeCompare(b.date));
+}
 const masterPlanFor=date=>allMasterPlans().find(x=>x.date===date);
 const nextLearningPlanFor=date=>allMasterPlans().filter(x=>x.date>=date&&(x.words||[]).length).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
+function renderDaySchedule(){
+  const box=$('dayScheduleList');if(!box)return;
+  const start=realToday(),rows=[];
+  for(let i=0;i<7;i++){
+    const date=plus(start,i),pref=dayPreference(date),plan=masterPlanFor(date),words=(plan?.words||[]).slice(0,5).map(x=>escapeHtml(x.word)).join('、');
+    rows.push('<div class="day-schedule-row"><b>'+escapeHtml(dateLabel(date))+'</b><label><input type="checkbox" data-day-preference="'+date+'" data-day-field="learn" '+(pref.learn?'checked':'')+'> 背新词</label><label><input type="checkbox" data-day-preference="'+date+'" data-day-field="dictate" '+(pref.dictate?'checked':'')+'> 默写</label><small>'+(words?'课程：'+words:(pref.learn?'复习日':'暂停新词，后续顺延'))+'</small></div>');
+  }
+  box.innerHTML=rows.join('');
+}
+function saveDayPreference(date,field,checked){
+  if(date<realToday())return alert('已过去的日期不能改安排；如需补批改，请在批改区选择该日期。');
+  const previous=dayPreference(date);data.dayPreferences[date]={...previous,[field]:checked};
+  if(data.dayPreferences[date].learn&&data.dayPreferences[date].dictate)delete data.dayPreferences[date];
+  invalidateUncorrectedPlansFrom(date);save();selectedDate=realToday();fill();
+  showSaveToast(checked?(field==='learn'?'已安排背新词。':'已安排默写。'):(field==='learn'?'当天不背新词，后续课程将自动顺延。':'当天不默写，已背的新词会留到下一次默写。'));
+}
 function renderStudyShiftHint(){
   const box=$('studyShiftHint');if(!box)return;
   const rows=(data.studyShifts||[]).sort((a,b)=>a.sourceDate.localeCompare(b.sourceDate));
@@ -508,23 +541,28 @@ const HISTORICAL_DICTATION_ITEMS={
   ].map(word=>({word,tag:'11月14日实际默写'}))
 };
 const cloneItems=items=>(items||[]).map(x=>typeof x==='string'?{word:x}:{...x});
+function scheduledNewItemsForDictation(date){
+  if(!dayPreference(date).dictate)return [];
+  const items=[],seen=new Set(),push=(entry,tag)=>{
+    const word=norm(typeof entry==='string'?entry:entry?.word||'');
+    if(word&&!seen.has(word)){seen.add(word);items.push(typeof entry==='string'?{word,tag}:{...entry,word,tag:entry.tag||tag});}
+  };
+  allMasterPlans().filter(plan=>plan.date===date||(plan.date<date&&dayPreference(plan.date).learn&&!dayPreference(plan.date).dictate))
+    .forEach(plan=>(plan.words||[]).slice(0,5).forEach(word=>push(word,plan.date===date?'今日新词·必默':'已学未默新词·必默')));
+  return items;
+}
 function baseDictationItems(date,items){
-  // 基础数量会随已加入的家长词长期增加：40 + 截至当天累计加入词数。
-  // 课程当天固定新词优先进入；新增词首次出现时也占据这个长期基础数量。
-  const target=baseTargetCount(date),base=[],seen=new Set();
-  const customForDate=(data.customWords||[]).filter(item=>(item.addedDate||'')===date);
-  const olderPending=customPendingWords(date).filter(item=>(item.addedDate||'')<date);
+  if(!dayPreference(date).dictate)return [];
+  const base=[],seen=new Set();
   const push=item=>{
     const word=norm(item?.word||item);
-    if(!word||seen.has(word)||base.length>=target)return;
+    if(!word||seen.has(word))return;
     seen.add(word);base.push(typeof item==='string'?{word}:{...item,word});
   };
-  scheduledWords(date).forEach(word=>push({word,tag:'今日新词·必默'}));
-  customForDate.forEach(item=>push({word:item.word,tag:'家长新增·必默'}));
-  olderPending.forEach(item=>push({word:item.word,tag:'家长新增·必默'}));
-  // 优先保留原有默写顺序；不足长期目标时，从正常记忆曲线补足。
+  // 新词（含此前已背但当天才安排默写的词）一定在最前；其余顺序完全沿用同一份冻结清单。
+  scheduledNewItemsForDictation(date).forEach(push);
+  customPendingWords(date).forEach(item=>push({word:item.word,gloss:item.gloss,ipa:item.ipa,tag:'家长新增·必默'}));
   cloneItems(items).forEach(push);
-  if(base.length<target)buildPlan(date).list.forEach(push);
   return base;
 }
 const PLAN_CACHE_CLEAN_VERSION='2026-11-21-prune-ungraded-oversize-plans-v1';
@@ -542,6 +580,7 @@ function mergeDailyNewWords(date, items){
   return baseDictationItems(date,items);
 }
 function dictationItemsFor(date){
+  if(!dayPreference(date).dictate)return [];
   let source=[];
   if(reviewMode&&queryDate===date&&queryItems.length) source=cloneItems(queryItems);
   else if(HISTORICAL_DICTATION_ITEMS[date]) source=cloneItems(HISTORICAL_DICTATION_ITEMS[date]);
@@ -649,42 +688,22 @@ function stableShuffle(items,seedText){
   const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy;
 }
 function buildPlan(targetDate){
-  const due=dueWords(targetDate),counts=allErrorCounts(),state=rebuildWordState();
-  let list=[],added=new Set(); const add=(word,tag)=>{word=norm(word);if(word&&!added.has(word)&&list.length<baseTargetCount(targetDate)){list.push({word,tag});added.add(word)}};
-  // 1. 总表日期优先：每固定5个新词绝不因错词或排序而消失。
-  const scheduledPlan=masterPlanFor(targetDate);(scheduledPlan?.words||[]).slice(0,5).forEach(w=>add(w.word,scheduledPlan?.source==='parent'?'家长新增·必默':'今日新词·必默'));if(!scheduledPlan)scheduledWords(targetDate).forEach(w=>add(w,'今日新词·必默'));
-  // 家长新增词会把长期基础数量提高；首次出现与后续错词复习仍走同一记忆曲线。
-  // 2. 错词先按“次日→第3→第7→14→第30天”回归；错得越多，越靠前进入候选池。
-  Object.entries(state).filter(([,s])=>s.nextDue<=targetDate&&s.errors>0)
-    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||b[1].errors-a[1].errors).forEach(([w,s])=>add(w,`错词曲线·第${Math.min(s.stage+1,5)}轮`));
-  // 高频词优先；基础数量为 40 加上截至当天累计加入的家长词数。
-  Object.entries(counts).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).slice(0,10).forEach(([w,n])=>add(w,`高频错词·${n}次`));
-  // 历史错题每次稳定轮换 12 个：同一天刷新不变，不同日期会换一批，确保所有旧错词都能重新出现。
-  const historical=Object.entries(historicalErrors()).sort((a,b)=>(+b[1].count||0)-(+a[1].count||0)||String(b[1].lastDate||'').localeCompare(String(a[1].lastDate||'')));
-  const urgent=historical.filter(([,item])=>(+item.count||0)>=8).slice(0,6);
-  urgent.forEach(([w,item])=>add(w,`历史高频·${item.count}次`));
-  const urgentWords=new Set(urgent.map(([w])=>norm(w)));
-  stableShuffle(historical.filter(([w])=>!urgentWords.has(norm(w))).map(([w])=>w),`历史错题-${targetDate}`).slice(0,12)
-    .forEach(w=>add(w,`历史轮换复习`));
-  // 学习底账分层：已学未掌握词每天优先抽取少量；标为错误后，上方的错词曲线会优先覆盖它。
-  const baseline=masteryBaseline();
-  stableShuffle([...baseline.unmastered],`未掌握重点-${targetDate}`).slice(0,8)
-    .forEach(w=>add(w,'已学未掌握·重点复习'));
-  // 已掌握词只作低频抽查，避免挤占当天的错词、未掌握词和课程新词。
-  stableShuffle([...baseline.mastered],`已掌握抽查-${targetDate}`).slice(0,2)
-    .forEach(w=>add(w,'已掌握·低频巩固'));
-  // 3. 已学但目前无错词，仍按曲线回归；这样“软件示掌握”也会被抽查。
-  Object.entries(state).filter(([,s])=>s.nextDue<=targetDate&&s.errors===0)
-    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)).forEach(([w])=>add(w,'已学曲线复习'));
-  const focus=masterPlanFor(targetDate)?.focus||'';
-  const all=[...new Set(data.records.flatMap(entryWords))];
-  all.filter(w=>ruleOf(w).some(id=>planRuleIds(focus).includes(id))).forEach(w=>add(w,'同规律迁移'));
-  // 0 级至已学 2 级全部进入常态轮换；默写过且正确的词会在 rebuildWordState 中继续按 1/3/7/14/30 天安排。
-  baselineWords(targetDate).forEach(w=>add(w,'已学长期巩固'));
-  MASTERY.forEach(w=>add(w,'已掌握抽查'));
-  BASE_REVIEW.forEach(w=>add(w,'基础库抽查'));
-  // 孩子看到的默写顺序每次固定打乱；家长网页预览仍能看到答案与来源。
-  return {list:stableShuffle(list,targetDate),due};
+  if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
+  const state=rebuildWordState(),mandatory=baseDictationItems(targetDate,[]);
+  const list=[...mandatory],added=new Set(list.map(item=>norm(item.word)));
+  const reviewLimit=mandatory.length*5;let reviews=0;
+  const addReview=(word,tag)=>{
+    word=norm(word);
+    if(word&&!added.has(word)&&reviews<reviewLimit){list.push({word,tag});added.add(word);reviews++;}
+  };
+  // 只取已到期的错词：早到期、错得多的优先；超过“新加入词数 × 5”的部分保留到下次，不删除。
+  Object.entries(state).filter(([,s])=>s.errors>0&&s.nextDue<=targetDate)
+    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||b[1].errors-a[1].errors)
+    .forEach(([word,s])=>addReview(word,`错词曲线·第${Math.min(s.stage+1,5)}轮`));
+  // 课程新词固定在前，复习词以日期稳定打乱；同一日期刷新、复制、打印和批改顺序完全一致。
+  const fixed=list.filter(item=>/新词|必默/.test(item.tag||''));
+  const review=list.filter(item=>!/新词|必默/.test(item.tag||''));
+  return {list:[...fixed,...stableShuffle(review,targetDate)],due:{}};
 }
 function weakness(){
   const counts={}, recent={};
@@ -736,15 +755,19 @@ function storedPlanFor(date){
 function currentPlan(){
   const target=reviewMode&&queryDate?queryDate:(selectedDate||realToday());
   if(reviewMode&&queryItems.length)return {target,list:cloneItems(queryItems)};
+  if(!dayPreference(target).dictate)return {target,list:[]};
   const actual=dictationItemsFor(target);
   if(actual.length)return {target,list:actual};
   const frozen=storedPlanFor(target);
   return {target,list:frozen||buildPlan(target).list};
 }
-// 批改始终对应当天；“一次默写”则必须读取下一天的立计划。
+// 按日期安排：不默写的日子不要求批改，下一次勾选默写的日期才生成清单。
 function nextPlan(){
-  const {target:currentDate}=currentPlan();
-  return nextPlanState({currentDate,records:data.records,planForDate});
+  const {target:currentDate}=currentPlan(),currentDone=data.records.some(record=>record.date===currentDate&&!record.seed);
+  let target=plus(currentDate,1),guard=0;
+  while(!dayPreference(target).dictate&&guard++<365)target=plus(target,1);
+  if(dayPreference(currentDate).dictate&&!currentDone)return {target,list:[],awaitingCorrection:true};
+  return {target,list:planForDate(target),awaitingCorrection:false};
 }
 function invalidateUncorrectedPlansFrom(fromDate){
   // 课程或家长新增词变动时，当天及之后仍未批改的清单必须立即重算。
@@ -930,7 +953,7 @@ async function copyNextPasteWords(){
   return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词；明天批改会保持完全相同的顺序。');
 }
 function render(){const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
-  renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderStudyShiftHint();renderLearningBaseline();
+  renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderStudyShiftHint();renderLearningBaseline();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
   if(last||Object.values(data.tests||{}).some(x=>x!=='')){['analysis','checkPlan','weekend','history','progress','weekReport'].forEach(id=>$(id).classList.remove('hidden'));}
   $('nextDate').textContent='（'+next.target+'）';
@@ -1005,9 +1028,9 @@ function renderHistory(){
   });
 }
 function saveRecord(){
-  const {target:date,list:dictationItems}=currentPlan(),master=masterPlanFor(date),nextMaster=masterPlanFor(plus(date,1));
-  // 新词不再由家长手输始终以总表为准；家长每天只录批改后的错误词。
-  const newItems=master?.words||[],errorItems=parseEntries($('errorWords').value),nextNewItems=nextMaster?.words||[];
+  const {target:date,list:dictationItems}=currentPlan(),master=masterPlanFor(date),nextMaster=nextLearningPlanFor(plus(date,1));
+  // 新词以实际参与的默写清单为准：此前“已背未默”的新词也会在首次默写后进入曲线。
+  const newItems=dictationItems.filter(item=>/新词|必默/.test(item.tag||'')),errorItems=parseEntries($('errorWords').value),nextNewItems=nextMaster?.words||[];
   const letterErrors=letterErrorsFromDom();
   const newWords=newItems.map(x=>x.word),errors=errorItems.map(x=>x.word),nextNewWords=nextNewItems.map(x=>x.word);
   if(!dictationItems.length&&!newWords.length&&!errors.length){alert('当前没有可保存的默写词，请先确认学习日期。');return}
@@ -1151,6 +1174,7 @@ $('errorWords').onchange=()=>{saveDraft();renderCorrectionPicker();};$('khanDone
 $('addCustomWords').onclick=addCustomWords;$('quickImportPlan').onclick=()=>$('importPlan').click();document.addEventListener('click',e=>{const del=e.target.closest('[data-custom-delete]');if(del){const i=+del.dataset.customDelete;if(confirm('确定删除这个家长新增词吗？')){const word=data.customWords[i]?.word;data.customWords.splice(i,1);removeParentAddedLedger(word);save();fill();}}});document.addEventListener('change',e=>{if(e.target.matches('[data-custom-date]'))saveCustomWordDate(+e.target.dataset.customDate);});document.addEventListener('click',e=>{const saveBtn=e.target.closest('[data-course-save]'),deleteBtn=e.target.closest('[data-course-delete]');if(saveBtn)applyCourseEdit(+saveBtn.dataset.courseSave);if(deleteBtn){const i=+deleteBtn.dataset.courseDelete;if(confirm('确定删除这一天家长新增的课程吗？')){data.curriculumPlan.splice(i,1);invalidateUncorrectedFuturePlans(realToday());save();fill();showSaveToast('已删除该日期的新增课程。');}}});
 $('childName').onchange=()=>{data.profile={...(data.profile||{}),childName:$('childName').value.trim()};save();};$('ruleExceptions').onchange=()=>{data.ruleExceptions=parseLines($('ruleExceptions').value);save();render();};document.addEventListener('click',e=>{const button=e.target.closest('[data-speak]');if(button)speakWord(button.dataset.speak);});
 $('copyPasteWords').onclick=copyPasteWords;$('copyNextPasteWords').onclick=copyNextPasteWords;
+document.addEventListener('change',e=>{if(e.target.matches('[data-day-preference]'))saveDayPreference(e.target.dataset.dayPreference,e.target.dataset.dayField,e.target.checked);});
 $('selectAllErrors').onclick=()=>{document.querySelectorAll('#correctionWords [data-letter-all]').forEach(button=>{setWordLetterSelection(button.dataset.letterAll,[-1]);updateWordErrorState(button.dataset.letterAll,currentPlan().target,data.records.find(r=>r.date===currentPlan().target));});syncCheckedErrors();};
 $('clearAllErrors').onclick=()=>{document.querySelectorAll('#correctionWords [data-letter-all]').forEach(button=>{setWordLetterSelection(button.dataset.letterAll,[]);updateWordErrorState(button.dataset.letterAll,currentPlan().target,data.records.find(r=>r.date===currentPlan().target));});syncCheckedErrors();};
 $('exportWeeklyReport').onclick=()=>{const weekly=weeklyReport();downloadDoc(`英语拼读周报_${iso(new Date())}.doc`,worksheetHtml('英语读周报',weekly.html));};
