@@ -447,13 +447,24 @@ async function fetchPronunciationAudio(word){
   const key=norm(word);if(pronunciationAudioCache.has(key))return pronunciationAudioCache.get(key);
   if(key.includes(' ')){pronunciationAudioCache.set(key,'');return '';}
   try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('not found');const entries=await response.json();const phonetics=(entries||[]).flatMap(entry=>entry.phonetics||[]);const us=phonetics.find(item=>/[_-]us[_-]|us\.mp3|en-us/i.test(String(item.audio||'')))?.audio;const audio=playableAudioUrl(us||phonetics.find(item=>item.audio)?.audio);pronunciationAudioCache.set(key,audio||'');return audio||'';}catch{pronunciationAudioCache.set(key,'');return '';}}
-function playPronunciationAudio(url,word){
+function playPronunciationAudio(url,word,onFailure){
   if(!url)return false;
-  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;audio.onplay=()=>showActionToast('正在播放真人英语发音：'+word);audio.onerror=()=>showActionToast('真人发音暂不可用；请检查网络或手机媒体音量。');audio.play().catch(()=>showActionToast('真人发音被手机浏览器拦截；请允许网页播放声音。'));return true;}catch{return false;}
+  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;let failed=false;const fail=()=>{if(failed)return;failed=true;showActionToast('英语发音暂不可用；请检查网络或手机媒体音量。');onFailure?.();};audio.preload='auto';audio.onplay=()=>showActionToast('正在播放英语发音：'+word);audio.onerror=fail;audio.play().catch(fail);return true;}catch{return false;}
 }
+function mobileDirectPronunciationUrl(text){
+  const word=String(text||'').trim();if(!word||word.length>160)return '';
+  // 鸿蒙/安卓浏览器须在点按瞬间调用 audio.play()；此接口可直接按英文词或短语朗读。
+  return 'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(word)+'&type=2';
+}
+function isMobileBrowser(){return /HarmonyOS|Huawei|Android|Mobile|iPhone|iPad/i.test(navigator.userAgent||'');}
 function speakWord(word){
   const text=String(word||'').trim();if(!text)return;
   activePronunciationAudio?.pause?.();
+  // 手机优先直接播放，避免“先请求、后播放”失去用户点击权限而没有声音。
+  if(isMobileBrowser()){
+    const direct=mobileDirectPronunciationUrl(text);
+    if(direct&&playPronunciationAudio(direct,text,()=>{try{window.speechSynthesis?.cancel?.();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-US';utterance.rate=.82;window.speechSynthesis?.speak?.(utterance);}catch{}}))return;
+  }
   const audioPromise=fetchPronunciationAudio(text);let started=false;
   const fallback=()=>audioPromise.then(url=>{if(!started)playPronunciationAudio(url,text);});
   if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){fallback();return;}
