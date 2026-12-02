@@ -1271,17 +1271,16 @@ function renderLearningStatus(){
   const reviewed=records.flatMap(record=>record.reviewedWords?.length?record.reviewedWords:(record.dictationItems||[]).map(item=>typeof item==='string'?item:item.word)).map(norm).filter(Boolean);
   const uniqueReviewed=[...new Set(reviewed)];const errors=records.reduce((sum,record)=>sum+(record.errors||[]).length,0);
   const recent=records.slice(-7);const recentReviewed=recent.reduce((sum,record)=>sum+(record.reviewedWords?.length?record.reviewedWords.length:(record.dictationItems||[]).length),0);const recentErrors=recent.reduce((sum,record)=>sum+(record.errors||[]).length,0);
-  const state=data.wordState||rebuildWordState();const inCurve=Object.values(state).filter(item=>item.nextDue).length;const stable=Object.values(state).filter(item=>item.stage>=3).length;
+  const state=data.wordState||rebuildWordState();const stable=uniqueReviewed.filter(word=>(state[word]?.stage||0)>=3).length;const needsPractice=Math.max(0,uniqueReviewed.length-stable);
   const levels=uniqueReviewed.reduce((all,word)=>{const level=learningLevelOf(word);all[level]=(all[level]||0)+1;return all;}, {});
   const levelText=['0级','1级','2级','家长新增','课程词'].filter(level=>levels[level]).map(level=>{
     const words=uniqueReviewed.filter(word=>learningLevelOf(word)===level);
     const stableCount=words.filter(word=>(state[word]?.stage||0)>=3).length;
-    return `${level}：已默写 ${words.length}｜完成3轮巩固 ${stableCount}｜继续巩固 ${words.length-stableCount}`;
+    return `${level}：掌握 ${stableCount}｜还需复习 ${words.length-stableCount}｜已默写 ${words.length}`;
   }).join('；')||'课程词等级待补充';
-  const ws=weakness();const focus=ws.slice(0,3).map(item=>item.name).join('、')||'暂未形成集中薄弱项';
   const rate=recentReviewed?Math.max(0,Math.round((1-recentErrors/recentReviewed)*100)):0;
   box.hidden=false;
-  content.innerHTML=`<div class="learning-status-grid"><div><b>${records.length}</b><span>已批改天数</span></div><div><b>${uniqueReviewed.length}</b><span>实际默写过的不同词</span></div><div><b>${rate}%</b><span>近 7 次记录正确率</span></div><div><b>${inCurve}</b><span>正在复习曲线中的词</span></div></div><p class="learning-level-note"><b>各级实际默写状态：</b>${escapeHtml(levelText)}。<small>“完成3轮巩固”只是本工具的提示标签：表示最近一次出错后至少 3 次间隔复习写对，不等于永久掌握；仍会按后续间隔继续抽查。同词跨级重复时，只按最早课程级别统计。</small></p><p class="learning-status-note"><b>当前重点：</b>${escapeHtml(focus)}。<span>累计记录错词 ${errors} 次；已有 ${stable} 个词完成至少 3 次间隔复习。</span></p>`;
+  content.innerHTML=`<div class="learning-status-grid"><div><b>${uniqueReviewed.length}</b><span>已默写不同词</span></div><div><b>${stable}</b><span>目前掌握</span></div><div><b>${needsPractice}</b><span>还需复习</span></div><div><b>${rate}%</b><span>近 7 次正确率</span></div></div><p class="learning-status-note"><b>说明：</b>目前掌握的词仍会穿插抽查；写错的词会自动增加复习。已保存批改 ${records.length} 天。</p><details class="learning-level-details"><summary>按级别查看</summary><p>${escapeHtml(levelText)}。</p></details>`;
 }
 function renderCurriculumNotice(){
   const box=$('curriculumNotice');if(!box)return;
