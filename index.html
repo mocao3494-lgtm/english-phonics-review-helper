@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="20261128-95">
+<html lang="zh-CN" data-build="20261202-113">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -9,7 +9,7 @@
   <title>英语拼读复习助手</title>
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./upgrade.css?v=20261112-2" />
-  <link rel="stylesheet" href="./ui-20261115-37.css?v=20261128-95" />
+  <link rel="stylesheet" href="./ui-20261115-37.css?v=20261202-113" />
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
 </head>
 <body>
@@ -28,6 +28,11 @@
     </section>
 
     <section class="pending-correction" id="pendingCorrection" hidden><span id="pendingCorrectionText"></span><button type="button" class="secondary compact" id="openPendingCorrection">去补批改</button></section>
+
+    <section class="learning-status card" id="learningStatus" hidden>
+      <div class="learning-status-head"><div><h2>当前学习情况</h2><p>只依据家长已保存的默写批改自动更新，不使用背单词软件的掌握/复习结论。</p></div><span class="learning-status-badge">家长批改数据</span></div>
+      <div id="learningStatusContent"></div>
+    </section>
 
     <section class="card input-card" id="entry">
       <h1>今天只做 3 步</h1>
@@ -201,7 +206,7 @@
   <script src="./mastery-baseline.js?v=20261121-72"></script>
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
-<script src="./app.js?v=20261202-112"></script>
+<script src="./app.js?v=20261202-113"></script>
 </body>
 </html>
 
