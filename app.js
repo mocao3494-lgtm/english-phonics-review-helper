@@ -437,42 +437,6 @@ function save(){
   localStorage.setItem(KEY,JSON.stringify(data));queueCloudPush();
 }
 const DRAFT_KEY='phonics-helper-draft-v1';function childName(){return String(data.profile?.childName||'').trim();}function saveDraft(){const {target}=currentPlan();sessionStorage.setItem(DRAFT_KEY,JSON.stringify({date:target,errors:$('errorWords').value,khan:$('khanDone').value,letterErrors:letterErrorsFromDom()}));}function clearDraft(){sessionStorage.removeItem(DRAFT_KEY);}function renderDiagnostics(){const box=$('diagnosticContent');if(!box)return;const plans=allMasterPlans().map(x=>x.date).filter(Boolean).sort(),build=document.documentElement.dataset.build||'未知';box.textContent=`网页版本：${build}｜学习记录：${data.records.length} 天｜课程覆盖至：${plans.at(-1)||'未设置'}｜手动导出：${data.lastBackupAt||'尚未导出'}｜本机自动保留：${data.autoBackupCount||0} 份。`;}
-function learningBaselineCounts(){
-  const raw=window.MASTERY_BASELINE||{};
-  const count=(level,key,fallback)=>Array.isArray(raw?.[level]?.[key])?new Set(raw[level][key].map(norm).filter(Boolean)).size:fallback;
-  return {
-    level0:{learned:count('level0','learned',94),mastered:count('level0','mastered',94)},
-    level1:{learned:count('level1','learned',368),mastered:count('level1','mastered',159)},
-    level2:{course:470,learned:count('level2','learned',137),mastered:count('level2','mastered',25)}
-  };
-}
-// “学习底账”来自背词软件的导入基准，不能被一次默写直接改写。
-// 本工具另行汇总已保存的批改结果，便于实时观察孩子近期的实际表现。
-function liveDictationStatus(){
-  const reviewed=new Set();let total=0;
-  (data.records||[]).forEach(record=>{
-    const words=(record.reviewedWords?.length?record.reviewedWords:(record.dictationItems||[]).map(item=>typeof item==='string'?item:item?.word).filter(Boolean));
-    words.map(norm).filter(Boolean).forEach(word=>reviewed.add(word));
-    total+=words.length;
-  });
-  const state=data.wordState||rebuildWordState();
-  const tracked=[...reviewed].map(word=>({word,progress:state[word]||{stage:0,errors:0}}));
-  const stable=tracked.filter(item=>item.progress.stage>=CURVE.length).length;
-  const consolidating=tracked.filter(item=>item.progress.errors>0&&item.progress.stage<CURVE.length).length;
-  const latest=[...(data.records||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
-  return {distinct:reviewed.size,total,stable,consolidating,lastErrors:(latest?.errors||[]).length,lastDate:latest?.date||''};
-}
-function renderLearningBaseline(){
-  const box=$('learningBaselineContent');if(!box)return;
-  const baseline=learningBaselineCounts();
-  const live=liveDictationStatus();
-  const rows=[
-    ['0级',baseline.level0.learned,baseline.level0.mastered],
-    ['1级',baseline.level1.learned,baseline.level1.mastered],
-    ['2级',baseline.level2.learned,baseline.level2.mastered]
-  ];
-  box.innerHTML='<p class="baseline-label">课程导入基准（不会被每日批改覆盖）</p><div class="baseline-grid">'+rows.map(([name,learned,mastered])=>'<div><b>'+name+'</b><span>已学 '+learned+'｜已掌握 '+mastered+'｜重点复习 '+(learned-mastered)+'</span></div>').join('')+'</div><div class="live-learning-status"><b>当前默写状态（每次保存批改后即时更新）</b><span>已批改 '+live.distinct+' 个不同词｜累计默写 '+live.total+' 词次｜正在巩固 '+live.consolidating+' 个｜稳定通过 '+live.stable+' 个'+(live.lastDate?'｜最近一次 '+live.lastDate+' 错 '+live.lastErrors+' 个':'')+'</span></div><p class="help">“正在巩固”指曾写错、尚在错词曲线中的词；“稳定通过”指已连续按曲线完成 5 次正确复习。只要本次勾错，立刻按第 1、3、7、14、30 天复习；课程新词的顺序、日期和重复词均不会被此底账改动。</p>';
-}
 let englishVoices=[];
 let activePronunciationAudio=null;
 const pronunciationAudioCache=new Map();
@@ -1179,7 +1143,7 @@ async function copyNextPasteWords(){
   return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词；明天批改会保持完全相同的顺序。');
 }
 function render(){const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
-  renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderStudyShiftHint();renderLearningBaseline();
+  renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderStudyShiftHint();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
   if(last||Object.values(data.tests||{}).some(x=>x!=='')){['analysis','checkPlan','weekend','history','progress','weekReport'].forEach(id=>$(id).classList.remove('hidden'));}
   $('nextDate').textContent='（'+next.target+'）';
