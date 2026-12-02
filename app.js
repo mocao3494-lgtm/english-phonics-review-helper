@@ -1214,9 +1214,59 @@ function learningLevelOf(word){
   }
   return (data.parentAddedLedger||[]).some(item=>norm(item?.word||'')===target)?'家长新增':'课程词';
 }
+
+// 学习汇总只读取家长保存过的批改；不使用背单词软件的“掌握”结论，也不把课程预设当成实际表现。
+function reviewedWordsFromRecord(record){
+  const source=record.reviewedWords?.length?record.reviewedWords:(record.dictationItems||record.newWords||[]);
+  return source.map(item=>norm(typeof item==='string'?item:item?.word)).filter(Boolean);
+}
+function actualErrorSummary(){
+  const byWord={},lastDate={};
+  (data.records||[]).forEach(record=>(record.errors||[]).forEach(raw=>{
+    const word=norm(raw);if(!word)return;
+    byWord[word]=(byWord[word]||0)+1;
+    if(record.date>(lastDate[word]||''))lastDate[word]=record.date;
+  }));
+  return {byWord,lastDate};
+}
+function curveLabel(word,state){
+  const entry=state[norm(word)];
+  if(entry?.stage>=3)return '完成3轮巩固';
+  if(entry?.errors>0)return '错词曲线中';
+  return '间隔抽查中';
+}
+function renderLearningSummary(){
+  const content=$('learningSummaryContent');if(!content)return;
+  const records=data.records||[],metas=allMetas(),state=data.wordState||rebuildWordState();
+  if(!records.length){content.innerHTML='<p class="help">还没有已保存的家长批改记录。保存一次批改后，这里会自动出现错词、规则和级别汇总。</p>';return;}
+  const {byWord,lastDate}=actualErrorSummary();
+  const reviewed=[...new Set(records.flatMap(reviewedWordsFromRecord))];
+  const ranked=Object.entries(byWord).sort((a,b)=>b[1]-a[1]||String(lastDate[b[0]]).localeCompare(String(lastDate[a[0]]))||a[0].localeCompare(b[0]));
+  const topWords=ranked.slice(0,20).map(([word,count],index)=>{
+    const detail=itemFor(word,metas),level=learningLevelOf(word);
+    return \`<li><b>${index+1}. ${escapeHtml(word)}</b><span>${escapeHtml(detail.gloss||'中文待补充')}</span><small>${escapeHtml(level)}｜错 ${count} 次｜最近 ${escapeHtml(lastDate[word]||'—')}｜${escapeHtml(curveLabel(word,state))}</small></li>\`;
+  }).join('')||'<li class="summary-empty">暂无错词记录。</li>';
+  const rules=weakness().map(rule=>{
+    const words=ranked.filter(([word])=>ruleOf(word).includes(rule.id)).slice(0,14).map(([word,count])=>{
+      const detail=itemFor(word,metas);return \`${escapeHtml(word)}（${count}次${detail.gloss?'｜'+escapeHtml(detail.gloss):''}）\`;
+    }).join('、');
+    return words?\`<details class="summary-rule"><summary><b>${escapeHtml(rule.name)}</b><span>累计 ${rule.count} 次｜近 7 次 ${rule.recent} 次</span></summary><p>${escapeHtml(rule.why)}</p><p><b>对应单词：</b>${words}</p></details>\`:'';
+  }).filter(Boolean).join('')||'<p class="summary-empty">暂无可归类的规则性错误。</p>';
+  const letters=letterErrorAnalysis();
+  const segmentText=letters.topSegments.length?letters.topSegments.map(item=>\`${escapeHtml(item.part)}（${item.count}次｜${escapeHtml(item.example)}${item.sound?'｜'+escapeHtml(item.sound):''}）\`).join('、'):'暂未点选具体字母或组合';
+  const letterText=letters.topLetters.length?letters.topLetters.map(([letter,count])=>\`${escapeHtml(letter)}（${count}次）\`).join('、'):'暂无';
+  const levels=['0级','1级','2级','家长新增','课程词'].map(level=>{
+    const words=reviewed.filter(word=>learningLevelOf(word)===level);if(!words.length)return '';
+    const stable=words.filter(word=>(state[word]?.stage||0)>=3).length;
+    const chips=words.sort((a,b)=>a.localeCompare(b)).map(word=>{const detail=itemFor(word,metas);return \`<span class="summary-word-chip">${escapeHtml(word)}${detail.gloss?\` · ${escapeHtml(detail.gloss)}\`:''}<small>${escapeHtml(curveLabel(word,state))}</small></span>\`;}).join('');
+    return \`<details class="summary-level"><summary><b>${escapeHtml(level)}</b><span>实际默写 ${words.length}｜完成3轮巩固 ${stable}｜继续巩固 ${words.length-stable}</span></summary><div class="summary-word-chips">${chips}</div></details>\`;
+  }).filter(Boolean).join('')||'<p class="summary-empty">已默写词暂未能对应到课程级别。</p>';
+  const totalErrors=ranked.reduce((sum,[,count])=>sum+count,0),inCurve=Object.values(state).filter(item=>item.nextDue).length;
+  content.innerHTML=\`<div class="summary-overview-grid"><div><b>${records.length}</b><span>已保存批改天数</span></div><div><b>${reviewed.length}</b><span>实际默写不同词</span></div><div><b>${totalErrors}</b><span>累计错词次数</span></div><div><b>${inCurve}</b><span>仍在复习曲线中</span></div></div><section class="summary-section"><h3>错误最多的单词</h3><p class="help">按家长保存的错误次数排序；同次数时优先显示最近写错的词。</p><ol class="summary-word-rank">${topWords}</ol></section><section class="summary-section"><h3>错误规则与对应单词</h3><p class="help">点开一项即可看该规则的例词；这只是从真实错词归纳，不会自动判断孩子“不会”。</p>${rules}</section><section class="summary-section"><h3>家长已点选的错字母／组合</h3><p><b>连续组合：</b>${segmentText}</p><p><b>单个字母：</b>${letterText}${letters.spaceCount?\`；短语空格 ${letters.spaceCount} 次\`:''}${letters.topWhole.length?\`；整词不会：${letters.topWhole.map(([word,count])=>escapeHtml(word)+'（'+count+'次）').join('、')}\`:''}。</p><p class="help">这一块只统计您实际点过的位置；没点的位置不会被系统猜成错误。</p></section><section class="summary-section"><h3>按课程级别的实际默写情况</h3><p class="help">级别只标注词的课程来源；“巩固”完全以家长批改结果和复习曲线计算。点开可查看对应单词。</p>${levels}</section>\`;
+}
 function renderLearningStatus(){
   const box=$('learningStatus'),content=$('learningStatusContent');if(!box||!content)return;
-  const records=(data.records||[]).filter(record=>!record.seed);
+  const records=(data.records||[]);
   if(!records.length){box.hidden=true;return;}
   const reviewed=records.flatMap(record=>record.reviewedWords?.length?record.reviewedWords:(record.dictationItems||[]).map(item=>typeof item==='string'?item:item.word)).map(norm).filter(Boolean);
   const uniqueReviewed=[...new Set(reviewed)];const errors=records.reduce((sum,record)=>sum+(record.errors||[]).length,0);
@@ -1598,6 +1648,9 @@ let advancedShown=false;let simpleMode=localStorage.getItem('phonics-simple-mode
 $('toggleAdvanced').onclick=()=>{advancedShown=!advancedShown;document.querySelectorAll('.advanced-card').forEach(x=>x.classList.toggle('shown',advancedShown));$('toggleAdvanced').textContent=advancedShown?'收起更多功能':'显示更多功能（规则卡、可汗记录、备份）';};
 $('closeDictionaryDetail').onclick=()=>$('dictionaryDetailDialog')?.close?.();
 $('dictionaryDetailDialog').onclick=e=>{if(e.target===$('dictionaryDetailDialog'))$('dictionaryDetailDialog').close?.();};
+$('openLearningSummary').onclick=()=>{renderLearningSummary();const dialog=$('learningSummaryDialog');if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','');};
+$('closeLearningSummary').onclick=()=>$('learningSummaryDialog')?.close?.();
+$('learningSummaryDialog').onclick=e=>{if(e.target===$('learningSummaryDialog'))$('learningSummaryDialog').close?.();};
 document.addEventListener('click',e=>{const detail=e.target.closest('[data-dictionary-detail]');if(detail){e.preventDefault();e.stopPropagation();showDictionaryDetail(detail.dataset.dictionaryDetail);}});
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker 注册失败：',err)));
