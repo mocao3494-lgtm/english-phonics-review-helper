@@ -446,15 +446,32 @@ function learningBaselineCounts(){
     level2:{course:470,learned:count('level2','learned',137),mastered:count('level2','mastered',25)}
   };
 }
+// “学习底账”来自背词软件的导入基准，不能被一次默写直接改写。
+// 本工具另行汇总已保存的批改结果，便于实时观察孩子近期的实际表现。
+function liveDictationStatus(){
+  const reviewed=new Set();let total=0;
+  (data.records||[]).forEach(record=>{
+    const words=(record.reviewedWords?.length?record.reviewedWords:(record.dictationItems||[]).map(item=>typeof item==='string'?item:item?.word).filter(Boolean));
+    words.map(norm).filter(Boolean).forEach(word=>reviewed.add(word));
+    total+=words.length;
+  });
+  const state=data.wordState||rebuildWordState();
+  const tracked=[...reviewed].map(word=>({word,progress:state[word]||{stage:0,errors:0}}));
+  const stable=tracked.filter(item=>item.progress.stage>=CURVE.length).length;
+  const consolidating=tracked.filter(item=>item.progress.errors>0&&item.progress.stage<CURVE.length).length;
+  const latest=[...(data.records||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  return {distinct:reviewed.size,total,stable,consolidating,lastErrors:(latest?.errors||[]).length,lastDate:latest?.date||''};
+}
 function renderLearningBaseline(){
   const box=$('learningBaselineContent');if(!box)return;
   const baseline=learningBaselineCounts();
+  const live=liveDictationStatus();
   const rows=[
     ['0级',baseline.level0.learned,baseline.level0.mastered],
     ['1级',baseline.level1.learned,baseline.level1.mastered],
     ['2级',baseline.level2.learned,baseline.level2.mastered]
   ];
-  box.innerHTML='<div class="baseline-grid">'+rows.map(([name,learned,mastered])=>'<div><b>'+name+'</b><span>已学 '+learned+'｜已掌握 '+mastered+'｜重点复习 '+(learned-mastered)+'</span></div>').join('')+'</div><p class="help">复习规则：已掌握词低频抽查；已学但未掌握词更常出现。只要本次勾错，立刻按错词曲线在第 1、3、7、14、30 天复习，后续正确才会逐步降低频率。课程新词的顺序、日期和重复词均不会被此底账改动。</p>';
+  box.innerHTML='<p class="baseline-label">课程导入基准（不会被每日批改覆盖）</p><div class="baseline-grid">'+rows.map(([name,learned,mastered])=>'<div><b>'+name+'</b><span>已学 '+learned+'｜已掌握 '+mastered+'｜重点复习 '+(learned-mastered)+'</span></div>').join('')+'</div><div class="live-learning-status"><b>当前默写状态（每次保存批改后即时更新）</b><span>已批改 '+live.distinct+' 个不同词｜累计默写 '+live.total+' 词次｜正在巩固 '+live.consolidating+' 个｜稳定通过 '+live.stable+' 个'+(live.lastDate?'｜最近一次 '+live.lastDate+' 错 '+live.lastErrors+' 个':'')+'</span></div><p class="help">“正在巩固”指曾写错、尚在错词曲线中的词；“稳定通过”指已连续按曲线完成 5 次正确复习。只要本次勾错，立刻按第 1、3、7、14、30 天复习；课程新词的顺序、日期和重复词均不会被此底账改动。</p>';
 }
 let englishVoices=[];
 let activePronunciationAudio=null;
