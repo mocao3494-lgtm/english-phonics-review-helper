@@ -456,7 +456,34 @@ function renderLearningBaseline(){
   ];
   box.innerHTML='<div class="baseline-grid">'+rows.map(([name,learned,mastered])=>'<div><b>'+name+'</b><span>已学 '+learned+'｜已掌握 '+mastered+'｜重点复习 '+(learned-mastered)+'</span></div>').join('')+'</div><p class="help">复习规则：已掌握词低频抽查；已学但未掌握词更常出现。只要本次勾错，立刻按错词曲线在第 1、3、7、14、30 天复习，后续正确才会逐步降低频率。课程新词的顺序、日期和重复词均不会被此底账改动。</p>';
 }
-function speakWord(word){if(!('speechSynthesis' in window)){alert('当前浏览器不支持朗读。');return;}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(word);utterance.lang='en-GB';utterance.rate=.82;speechSynthesis.speak(utterance);}
+let englishVoices=[];
+let activePronunciationAudio=null;
+const pronunciationAudioCache=new Map();
+function refreshEnglishVoices(){try{englishVoices=(window.speechSynthesis?.getVoices?.()||[]).filter(voice=>/^en(?:-|_)/i.test(voice.lang||''));}catch{englishVoices=[];}}
+if('speechSynthesis' in window){refreshEnglishVoices();window.speechSynthesis.onvoiceschanged=refreshEnglishVoices;}
+function preferredEnglishVoice(){refreshEnglishVoices();return englishVoices.find(voice=>/en[-_]us/i.test(voice.lang||''))||englishVoices.find(voice=>/en[-_]gb/i.test(voice.lang||''))||englishVoices[0]||null;}
+function playableAudioUrl(value){const url=String(value||'').trim();return url?(url.startsWith('//')?'https:'+url:url):'';}
+async function fetchPronunciationAudio(word){
+  const key=norm(word);if(pronunciationAudioCache.has(key))return pronunciationAudioCache.get(key);
+  if(key.includes(' ')){pronunciationAudioCache.set(key,'');return '';}
+  try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('not found');const entries=await response.json();const phonetics=(entries||[]).flatMap(entry=>entry.phonetics||[]);const us=phonetics.find(item=>/[_-]us[_-]|us\.mp3|en-us/i.test(String(item.audio||'')))?.audio;const audio=playableAudioUrl(us||phonetics.find(item=>item.audio)?.audio);pronunciationAudioCache.set(key,audio||'');return audio||'';}catch{pronunciationAudioCache.set(key,'');return '';}}
+function playPronunciationAudio(url,word){
+  if(!url)return false;
+  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;audio.onplay=()=>showActionToast('正在播放真人英语发音：'+word);audio.onerror=()=>showActionToast('真人发音暂不可用；请检查网络或手机媒体音量。');audio.play().catch(()=>showActionToast('真人发音被手机浏览器拦截；请允许网页播放声音。'));return true;}catch{return false;}
+}
+function speakWord(word){
+  const text=String(word||'').trim();if(!text)return;
+  activePronunciationAudio?.pause?.();
+  const audioPromise=fetchPronunciationAudio(text);let started=false;
+  const fallback=()=>audioPromise.then(url=>{if(!started)playPronunciationAudio(url,text);});
+  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){fallback();return;}
+  try{
+    window.speechSynthesis.cancel();window.speechSynthesis.resume?.();
+    const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();utterance.lang=voice?.lang||'en-US';utterance.voice=voice;utterance.rate=.82;utterance.onstart=()=>{started=true;};utterance.onerror=fallback;window.speechSynthesis.speak(utterance);
+    // 安卓部分浏览器不会触发 error；若约 0.9 秒仍未启动，改播词典真人发音。
+    setTimeout(fallback,900);
+  }catch{fallback();}
+}
 function storyReader(text){return String(text).split(/(?<=[.!?])\s+/).filter(Boolean).map(sentence=>`<span class="story-sentence"><button type="button" class="speak-word" data-speak="${escapeHtml(sentence)}" aria-label="朗读这句话">🔊</button>${escapeHtml(sentence)}</span>`).join(' ');}
 function showActionToast(message,label,action){
   const toast=$('saveToast');if(!toast)return;$('saveToastText').textContent=message;
