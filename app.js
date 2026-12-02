@@ -145,17 +145,16 @@ function postponeStudyDay(){
 // 从 0 级、1 级和当前已学的 2 级教材整理出的长期复习池。它不等同于错题本：
 // 所有已学词都会轮换出现，实际默写结果再决定之后的间隔与优先级。
 const learnedVocabulary=()=>Array.isArray(window.LEARNED_VOCABULARY)?window.LEARNED_VOCABULARY:[];
-function masteryBaseline(){
+// 这里只保留课程级别词表，供旧词轮换和来源分级使用；不读取“已掌握/未掌握”结论。
+function curriculumWordCatalog(){
   const raw=window.MASTERY_BASELINE||{};
   const list=(level,key)=>Array.isArray(raw?.[level]?.[key])?raw[level][key].map(norm).filter(Boolean):[];
   const learned=new Set(['level0','level1','level2'].flatMap(level=>list(level,'learned')));
-  const mastered=new Set(['level0','level1','level2'].flatMap(level=>list(level,'mastered')));
-  const unmastered=new Set([...learned].filter(word=>!mastered.has(word)));
-  return {learned,mastered,unmastered};
+  return {learned};
 }
 const learnedWords=()=>[...new Set([
   ...learnedVocabulary().map(x=>norm(x.word||'')).filter(Boolean),
-  ...masteryBaseline().learned
+  ...curriculumWordCatalog().learned
 ])];
 const KNOWN_HISTORICAL_ERRORS={
   leaves:{count:3,lastDate:'2026-11-11'},delicious:{count:8,lastDate:'2026-11-11'},pretty:{count:3,lastDate:'2026-11-11'},model:{count:3,lastDate:'2026-11-11'},
@@ -763,6 +762,15 @@ function renderLetterErrorAnalysis(){
   return '<section class="letter-analysis"><h3>按您点选位置的错误分析</h3><p>已记录 '+report.total+' 次具体位置。只统计您实际点出的字母或空格，不会自行猜测错误原因。</p>'+(segments?'<p><b>常错字母/组合与音标提示：</b></p><ul>'+segments+'</ul>':'')+'<p><b>常错单个字母：</b>'+letters+'。'+spaces+wholes+'</p><p class="help">英文“字母”和“发音”不总是一一对应；没有明确常见读音时，系统会给出该词完整音标，可点喇叭核对发音。</p></section>';
 }
 
+function renderDailyParentFocus(ws){
+  if(!ws.length)return '';
+  const top=ws.filter(item=>item.recent>0).slice(0,3);
+  const selected=top.length?top:ws.slice(0,3);
+  const letter=letterErrorAnalysis();
+  const rows=selected.map((item,index)=>`<li><b>${index+1}. ${escapeHtml(item.name)}</b><span>近 7 次记录 ${item.recent} 次</span><small>${escapeHtml(item.why)}</small></li>`).join('');
+  const segments=letter.topSegments.slice(0,3).map(item=>`${item.part}（${item.count}次，${item.example}）`).join('、');
+  return `<section class="daily-parent-focus"><h3>今天家长先抓这 3 项</h3><p>按保存的批改记录排序；只用于批改和复习提示，不会改动课程顺序或记忆曲线。</p><ol>${rows}</ol>${segments?`<p class="focus-segments"><b>批改时特别留意：</b>${escapeHtml(segments)}。</p>`:''}<p class="help">全对就不点；只点实际写错的字母、字母组合或短语空格，下一次分析会自动更新。</p></section>`;
+}
 function khanRecommendation(ws,focus=''){const t=data.tests||{}; const has=t.combo!==''&&t.combo!==undefined; const ruleFail=(has&&+t.combo<8)||(+t.decode<8&&t.decode!==undefined&&t.decode!=='')||(+t.magic<3&&t.magic!==undefined&&t.magic!=='')||(+t.syllable<4&&t.syllable!==undefined&&t.syllable!=='');
   const focusIds=planRuleIds(focus); const focusRule=PATTERNS.find(p=>focusIds.includes(p.id));
   const top=ws.find(w=>focusIds.includes(w.id)&&w.recent>0)||ws[0]||focusRule;
@@ -1176,12 +1184,12 @@ function render(){const {target,list}=currentPlan(),next=nextPlan(); const daily
   const health=planHealth(next.target,words);
   $('planNote').textContent=next.awaitingCorrection?'明天固定的 5 个新词可在上方“今天的新词”中预习；复习词必须等今天批改保存后才会定稿。':(!health.ok?`清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用此清单，并联系维护者。`:`按当前安排生成：新词 ${groups.newWords} 个；复习 ${reviewTotal} 个（错词 ${groups.errorWords}＋间隔 ${groups.curveReview}，上限 ${groups.newWords*5} 个）；本次共 ${words.length} 个。`);
   const detailedErrorHtml=renderLetterErrorAnalysis();
-  $('weaknessContent').innerHTML=(ws.length?ws.map(w=>`<div class="weak"><b>${w.name}<br><span class="score-bad">累错误 ${w.count} 次；近7次记录 ${w.recent} 次</span></b><span>${w.why}<br><small>建议检验：${w.test}</small></span></div>`).join(''):'<p>还没有录入错词。录后会按字母组合、元音、音节、短语、词尾和不规则词形自动分析。</p>')+detailedErrorHtml;
+  $('weaknessContent').innerHTML=renderDailyParentFocus(ws)+(ws.length?`<details class="all-weakness"><summary>查看完整规则统计</summary>${ws.map(w=>`<div class="weak"><b>${w.name}<br><span class="score-bad">累错误 ${w.count} 次；近7次记录 ${w.recent} 次</span></b><span>${w.why}<br><small>建议检验：${w.test}</small></span></div>`).join('')}</details>`:'<p>还没有录入错词。录后会按字母组合、元音、音节、短语、词尾和不规则词形自动分析。</p>')+detailedErrorHtml;
 
   const t=data.tests||{}; const rows=[['字母组合认',t.combo,10,8],['陌生词读写',t.decode,10,8],['Magic e 对比',t.magic,4,3],['多音节拆分',t.syllable,5,4]]; $('checkContent').innerHTML='<p><b>系统根据当前最的薄弱项生成：</b></p><ol class="rule-list">'+autoChecks(ws).map(x=>`<li>${x}</li>`).join('')+'</ol><p><b>您填写过的检验结果：</b></p><ul class="rule-list">'+rows.map(([name,score,total,pass])=>`<li><b>${name}</b>：${score??'未填'} / ${total}，${score!==undefined&&score!==''?(+score>=pass?'<span class="score-good">达到规则掌握线</span>':'<span class="score-bad">未达标：回到 Main/Basic + 陌生词纸笔练习</span>'):'可不填；系统已按错词自动整。'}</li>`).join('')+'</ul>';
   const totalErrors=data.records.reduce((n,r)=>n+r.errors.length,0);$('weekendContent').innerHTML=`<p>已记录 ${data.records.length} 天，累错词次数 ${totalErrors}。周末从所错误词中抽20个，再从“已掌握”抽10个，并做一次本页的规则检验。</p><ul class="rule-list"><li><b>如果旧词会写、陌生词不行：</b>纸笔习要改为规则卡 + 陌生词读写；汗做 Main/Basic，不刷 Practice。</li><li><b>如果陌生词能读写、旧词仍错：</b>规律已会，继续按次日/第3天/第7天默写，不增加新规则。</li><li><b>如果多音节、词组空格常错：</b>每题默写前先口头“拍音节 / 说词块”，不要直接整词硬写。</li></ul>`;
   $('soundCardContent').innerHTML=SOUNDS.map(s=>`<div class="sound"><small><b>${s[0]}</b></small><b>${s[1]}</b> <em>${s[2]}</em><small>例词：${s[3]}<br>${s[4]}</small></div>`).join('');
-  renderHistory();renderAutoBackups();renderProgress();renderCurriculumNotice();renderDiagnostics();const weekly=weeklyReport();$('weekReportContent').innerHTML=weekly.html;removeMojibake();
+  renderHistory();renderAutoBackups();renderProgress();renderLearningStatus();renderCurriculumNotice();renderDiagnostics();const weekly=weeklyReport();$('weekReportContent').innerHTML=weekly.html;removeMojibake();
 }
 function weeklyReport(){
   const records=[...data.records].sort((a,b)=>a.date.localeCompare(b.date)).slice(-7),reviewed=records.reduce((n,r)=>n+(r.reviewedWords||r.newWords||[]).length,0),errors=records.reduce((n,r)=>n+(r.errors||[]).length,0);
@@ -1194,8 +1202,36 @@ function weeklyReport(){
 function renderProgress(){
   const box=$('progressContent');if(!box)return;
   const records=data.records||[], reviewed=records.reduce((n,r)=>n+(r.reviewedWords||r.newWords||[]).length,0), errors=records.reduce((n,r)=>n+(r.errors||[]).length,0);
-  const rate=reviewed?Math.round((1-errors/reviewed)*100):0, stable=Object.values(data.wordState||rebuildWordState()).filter(x=>x.stage>=3&&x.errors===0).length;
-  box.innerHTML=records.length?`<div class="progress-grid"><div><b>${rate}%</b><span>计默写正确率</span></div><div><b>${reviewed}</b><span>已默写词次</span></div><div><b>${errors}</b><span>累计错词次</span></div><div><b>${stable}</b><span>稳定握词</span></div></div>`:'<p>保存第一批改结果后，这里会显示学习变。</p>';
+  const rate=reviewed?Math.round((1-errors/reviewed)*100):0, reinforced=Object.values(data.wordState||rebuildWordState()).filter(x=>x.stage>=3).length;
+  box.innerHTML=records.length?`<div class="progress-grid"><div><b>${rate}%</b><span>累计默写正确率</span></div><div><b>${reviewed}</b><span>已默写词次</span></div><div><b>${errors}</b><span>累计错词次</span></div><div><b>${reinforced}</b><span>完成3轮巩固</span></div></div>`:'<p>保存第一批改结果后，这里会显示学习变化。</p>';
+}
+// 课程级别只用来标注词的来源；“掌握/巩固”一律以家长实际批改为准。
+function learningLevelOf(word){
+  const raw=window.MASTERY_BASELINE||{};const target=norm(word);
+  for(const [key,label] of [['level0','0级'],['level1','1级'],['level2','2级']]){
+    const list=Array.isArray(raw?.[key]?.learned)?raw[key].learned:[];
+    if(list.map(norm).includes(target))return label;
+  }
+  return (data.parentAddedLedger||[]).some(item=>norm(item?.word||'')===target)?'家长新增':'课程词';
+}
+function renderLearningStatus(){
+  const box=$('learningStatus'),content=$('learningStatusContent');if(!box||!content)return;
+  const records=(data.records||[]).filter(record=>!record.seed);
+  if(!records.length){box.hidden=true;return;}
+  const reviewed=records.flatMap(record=>record.reviewedWords?.length?record.reviewedWords:(record.dictationItems||[]).map(item=>typeof item==='string'?item:item.word)).map(norm).filter(Boolean);
+  const uniqueReviewed=[...new Set(reviewed)];const errors=records.reduce((sum,record)=>sum+(record.errors||[]).length,0);
+  const recent=records.slice(-7);const recentReviewed=recent.reduce((sum,record)=>sum+(record.reviewedWords?.length?record.reviewedWords.length:(record.dictationItems||[]).length),0);const recentErrors=recent.reduce((sum,record)=>sum+(record.errors||[]).length,0);
+  const state=data.wordState||rebuildWordState();const inCurve=Object.values(state).filter(item=>item.nextDue).length;const stable=Object.values(state).filter(item=>item.stage>=3).length;
+  const levels=uniqueReviewed.reduce((all,word)=>{const level=learningLevelOf(word);all[level]=(all[level]||0)+1;return all;}, {});
+  const levelText=['0级','1级','2级','家长新增','课程词'].filter(level=>levels[level]).map(level=>{
+    const words=uniqueReviewed.filter(word=>learningLevelOf(word)===level);
+    const stableCount=words.filter(word=>(state[word]?.stage||0)>=3).length;
+    return `${level}：已默写 ${words.length}｜完成3轮巩固 ${stableCount}｜继续巩固 ${words.length-stableCount}`;
+  }).join('；')||'课程词等级待补充';
+  const ws=weakness();const focus=ws.slice(0,3).map(item=>item.name).join('、')||'暂未形成集中薄弱项';
+  const rate=recentReviewed?Math.max(0,Math.round((1-recentErrors/recentReviewed)*100)):0;
+  box.hidden=false;
+  content.innerHTML=`<div class="learning-status-grid"><div><b>${records.length}</b><span>已批改天数</span></div><div><b>${uniqueReviewed.length}</b><span>实际默写过的不同词</span></div><div><b>${rate}%</b><span>近 7 次记录正确率</span></div><div><b>${inCurve}</b><span>正在复习曲线中的词</span></div></div><p class="learning-level-note"><b>各级实际默写状态：</b>${escapeHtml(levelText)}。<small>“完成3轮巩固”只是本工具的提示标签：表示最近一次出错后至少 3 次间隔复习写对，不等于永久掌握；仍会按后续间隔继续抽查。同词跨级重复时，只按最早课程级别统计。</small></p><p class="learning-status-note"><b>当前重点：</b>${escapeHtml(focus)}。<span>累计记录错词 ${errors} 次；已有 ${stable} 个词完成至少 3 次间隔复习。</span></p>`;
 }
 function renderCurriculumNotice(){
   const box=$('curriculumNotice');if(!box)return;
