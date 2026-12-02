@@ -1650,8 +1650,9 @@ $('closeDictionaryDetail').onclick=()=>$('dictionaryDetailDialog')?.close?.();
 $('dictionaryDetailDialog').onclick=e=>{if(e.target===$('dictionaryDetailDialog'))$('dictionaryDetailDialog').close?.();};
 // 新旧离线缓存短暂混用时，旧页面可能还没有汇总弹窗；此时跳过绑定，不能影响整页学习流程。
 $('openLearningSummary')?.addEventListener('click',()=>{renderLearningSummary();const dialog=$('learningSummaryDialog');if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','');});
-$('closeLearningSummary')?.addEventListener('click',()=>$('learningSummaryDialog')?.close?.());
-$('learningSummaryDialog')?.addEventListener('click',e=>{if(e.target===$('learningSummaryDialog'))$('learningSummaryDialog').close?.();});
+$('closeLearningSummary')?.addEventListener('click',()=>{const dialog=$('learningSummaryDialog');if(typeof dialog?.close==='function')dialog.close();else dialog?.removeAttribute('open');});
+$('learningSummaryDialog')?.addEventListener('click',e=>{if(e.target===$('learningSummaryDialog')){const dialog=$('learningSummaryDialog');if(typeof dialog?.close==='function')dialog.close();else dialog?.removeAttribute('open');}});
+document.addEventListener('click',e=>{const close=e.target.closest('[data-close-learning-summary]');if(close){const dialog=$('learningSummaryDialog');if(typeof dialog?.close==='function')dialog.close();else dialog?.removeAttribute('open');}});
 document.addEventListener('click',e=>{const detail=e.target.closest('[data-dictionary-detail]');if(detail){e.preventDefault();e.stopPropagation();showDictionaryDetail(detail.dataset.dictionaryDetail);}});
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker 注册失败：',err)));
