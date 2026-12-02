@@ -1648,9 +1648,10 @@ let advancedShown=false;let simpleMode=localStorage.getItem('phonics-simple-mode
 $('toggleAdvanced').onclick=()=>{advancedShown=!advancedShown;document.querySelectorAll('.advanced-card').forEach(x=>x.classList.toggle('shown',advancedShown));$('toggleAdvanced').textContent=advancedShown?'收起更多功能':'显示更多功能（规则卡、可汗记录、备份）';};
 $('closeDictionaryDetail').onclick=()=>$('dictionaryDetailDialog')?.close?.();
 $('dictionaryDetailDialog').onclick=e=>{if(e.target===$('dictionaryDetailDialog'))$('dictionaryDetailDialog').close?.();};
-$('openLearningSummary').onclick=()=>{renderLearningSummary();const dialog=$('learningSummaryDialog');if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','');};
-$('closeLearningSummary').onclick=()=>$('learningSummaryDialog')?.close?.();
-$('learningSummaryDialog').onclick=e=>{if(e.target===$('learningSummaryDialog'))$('learningSummaryDialog').close?.();};
+// 新旧离线缓存短暂混用时，旧页面可能还没有汇总弹窗；此时跳过绑定，不能影响整页学习流程。
+$('openLearningSummary')?.addEventListener('click',()=>{renderLearningSummary();const dialog=$('learningSummaryDialog');if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','');});
+$('closeLearningSummary')?.addEventListener('click',()=>$('learningSummaryDialog')?.close?.());
+$('learningSummaryDialog')?.addEventListener('click',e=>{if(e.target===$('learningSummaryDialog'))$('learningSummaryDialog').close?.();});
 document.addEventListener('click',e=>{const detail=e.target.closest('[data-dictionary-detail]');if(detail){e.preventDefault();e.stopPropagation();showDictionaryDetail(detail.dataset.dictionaryDetail);}});
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker 注册失败：',err)));
