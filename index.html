@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="20261202-113">
+<html lang="zh-CN" data-build="20261202-114">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -30,7 +30,7 @@
     <section class="pending-correction" id="pendingCorrection" hidden><span id="pendingCorrectionText"></span><button type="button" class="secondary compact" id="openPendingCorrection">去补批改</button></section>
 
     <section class="learning-status card" id="learningStatus" hidden>
-      <div class="learning-status-head"><div><h2>当前学习情况</h2><p>只依据家长已保存的默写批改自动更新，不使用背单词软件的掌握/复习结论。</p></div><span class="learning-status-badge">家长批改数据</span></div>
+      <div class="learning-status-head"><div><h2>当前学习情况</h2><p>只依据家长已保存的默写批改自动更新，不使用背单词软件的掌握/复习结论。</p></div><div class="learning-status-actions"><span class="learning-status-badge">家长批改数据</span><button type="button" class="secondary compact" id="openLearningSummary" aria-haspopup="dialog">📊 学习汇总</button></div></div>
       <div id="learningStatusContent"></div>
     </section>
 
@@ -206,7 +206,8 @@
   <script src="./mastery-baseline.js?v=20261121-72"></script>
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
-<script src="./app.js?v=20261202-113"></script>
+<script src="./app.js?v=20261202-114"></script>
+<dialog id="learningSummaryDialog" class="learning-summary-dialog" aria-labelledby="learningSummaryTitle"><div class="dictionary-detail-head"><div><h2 id="learningSummaryTitle">学习汇总</h2><p class="help">只按家长已保存的批改统计；不会修改课程或复习计划。</p></div><button type="button" class="secondary compact" id="closeLearningSummary" aria-label="关闭学习汇总">关闭</button></div><div id="learningSummaryContent"></div></dialog>
 </body>
 </html>
 
