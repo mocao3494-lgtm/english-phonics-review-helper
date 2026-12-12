@@ -1,4 +1,4 @@
-const CACHE='phonics-helper-v55';
+const CACHE='phonics-helper-v56';
 const APP_SHELL=[
   './',
   './index.html',
