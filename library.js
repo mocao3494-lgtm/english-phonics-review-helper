@@ -185,7 +185,7 @@ async function lookup(word){
   const [name,phonetic,cn,en,pos,exchange,frequency]=match
   return {name,ipa:phonetic?'/'+phonetic.replaceAll("'",'ˈ').replaceAll(':','ː')+'/':'',
     gloss:cn.replaceAll('\\n','\n'),definition:en.replaceAll('\\n','\n'),
-    pos:pos||cn.match(/^[a-z]{1,5}\./)?.[0]||'',exchange,frequency}
+    pos:pos||cn.match(/^[a-z]{1,5}\./)?.[0]||'',exchange,frequency:Number(frequency)>0?frequency:''}
 }
 window.studyLookup=lookup
 const d=document.createElement('dialog'),e=escapeHtml
@@ -213,6 +213,13 @@ function openTab(i,term=''){
 }
 document.querySelectorAll('#studyTools button').forEach((b,i)=>b.onclick=buttons[i].onclick=()=>openTab(i))
 
+document.getElementById('gradeSearch').onclick=()=>openTab(0)
+document.getElementById('gradeOffline').onclick=()=>{
+  openTab(0)
+  page.querySelector('details').open=true
+  page.querySelector('input').blur()
+  page.querySelector('details').scrollIntoView({block:'nearest'})
+}
 buttons[3].onclick=()=>d.close();
 document.getElementById('detailToBook').onclick=()=>{
   const detail=document.getElementById('dictionaryDetailDialog')
@@ -330,6 +337,64 @@ function catalog(){
   only.onclick=()=>{only.ariaPressed=String(only.ariaPressed!=='true');draw()}
   draw()
 }
+// Only hydrate the current correction list. Keep dictionary data out of grading records.
+const grading=document.getElementById('correctionWords')
+const recent=new Map(),opened=new Set()
+async function cardLookup(word){
+  if(recent.has(word))return recent.get(word)
+  const item=await lookup(word)
+  if(item!==null){
+    recent.set(word,item)
+    if(recent.size>300)recent.delete(recent.keys().next().value)
+  }
+  return item
+}
+async function fillCard(box){
+  const word=norm(box.dataset.gradeWord)
+  const r=await cardLookup(word)
+  if(!box.isConnected)return
+  const parts=word.split(' ')
+  let body='',preview=''
+  if(r){
+    preview=r.gloss.split('\n')[0]||r.definition.split('\n')[0]||'暂无释义'
+    body=[r.gloss.split('\n').slice(1).join('\n'),wordForms(r),r.frequency?'词频排名 '+r.frequency:'',r.definition].filter(Boolean).map(v=>'<span>'+e(v)+'</span>').join('')
+  }else if(r===false&&parts.length>1){
+    preview='未收录整条短语，以下为分词释义'
+    for(const part of parts){
+      const item=await cardLookup(part)
+      body+='<span>'+e(part)+' · '+e(item?.gloss?.split('\n')[0]||'暂无释义')+'</span>'
+    }
+  }else preview=r===null?'词库未加载，请联网重试':'未收录，保留上方课程释义'
+  if(!box.isConnected)return
+  box.innerHTML='<strong>ECDICT</strong> '+e(preview)+(body?'<button type="button"></button><span class="moreLex">'+body+'</span>':r===null?'<button type="button">重试</button>':'')
+  const btn=box.querySelector('button')
+  if(!btn)return
+  if(!body){btn.onclick=()=>fillCard(box);return}
+  const toggleDetail=()=>{
+    const expanded=opened.has(word)
+    btn.textContent=expanded?'收起释义':'展开详情'
+    btn.setAttribute('aria-expanded',String(expanded))
+    box.lastChild.hidden=!expanded
+  }
+  btn.onclick=()=>{if(opened.has(word))opened.delete(word);else opened.add(word);toggleDetail()}
+  toggleDetail()
+}
+let version=0
+function populate(){
+  const current=++version,queue=Array.from(grading.querySelectorAll('[data-grade-word]'))
+  async function worker(){
+    while(current===version&&queue.length)await fillCard(queue.shift())
+  }
+  for(let i=0;i<3;i++)worker()
+}
+grading.addEventListener('click',ev=>{
+  if(ev.target.closest('[data-grade-word]')){ev.preventDefault();ev.stopPropagation()}
+})
+new MutationObserver(populate).observe(grading,{childList:true})
+populate()
+window.addEventListener('online',populate)
+
+
 function update(){
   if(!page.querySelector('#getLex'))return
   page.querySelector('#getLex').disabled=download
@@ -348,7 +413,7 @@ async function downloadAll(){
       }
     }
     await Promise.allSettled(Array.from({length:5},worker))
-    progress=count===512?'完整词库已缓存。':'已缓存 '+count+' 份，请检查网络和存储空间，再点下载可续传。'
+    populate();progress=count===512?'完整词库已缓存。':'已缓存 '+count+' 份，请检查网络和存储空间，再点下载可续传。'
   }catch{progress='当前环境无法缓存，请使用 HTTPS 或本地完整版。'}
   finally{download=false;update()}
 }

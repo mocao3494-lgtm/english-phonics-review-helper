@@ -26,3 +26,13 @@
 #detailToBook{width:100%;background:#deeee8;color:#175c4d}
 #onlineExtra,#inlineLex details{margin-top:10px}
 #onlineExtra summary,#inlineLex summary{color:#175c4d;cursor:pointer;padding:6px 0}
+
+#gradeLex{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#gradeLex button{font:600 15px system-ui;border-radius:12px;padding:10px 12px;min-height:44px;flex:1;border:1px solid #207363;background:#175c4d;color:white;cursor:pointer}
+#gradeLex #gradeOffline{background:#e4f5ef;color:#155849}
+
+#correctionWords .gradeDefinition{display:block;background:#f4fbf9;color:#164b44;margin:6px 0;padding:8px 10px;border-radius:10px;font:14px/1.55 system-ui;overflow-wrap:anywhere;text-align:left;cursor:default;white-space:normal}
+#correctionWords .gradeDefinition strong{font-size:12px;color:#146d5b}
+#correctionWords .gradeDefinition button{display:inline-block;width:auto;border:0;border-radius:8px;margin:2px 4px;padding:5px 9px;background:#dfefe8;color:#155948;font:600 13px system-ui;cursor:pointer}
+#correctionWords .moreLex[hidden]{display:none!important}
+#correctionWords .moreLex>span{display:block;white-space:pre-line;border-top:1px solid #d3e8e2;padding-top:5px;margin-top:5px}
