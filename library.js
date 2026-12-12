@@ -225,6 +225,100 @@ document.getElementById('detailToBook').onclick=()=>{
   const detail=document.getElementById('dictionaryDetailDialog')
   detail.close();openTab(0,detail.dataset.term)
 }
+
+const paired={
+  complex:['由多个复杂且彼此相关的部分构成的整体。','化学中的配合物，由中心原子和与它结合或配位的其他原子组成。','心理学中的情结。某些情绪和冲动虽然被压抑、未被自己察觉，仍会影响行为。','结构复杂的，由相互关联的部分组成。'],
+  energy:['物理学中的能量，表示物理系统做功的能力，单位有焦耳或尔格。','使劲、用力。','积极进取的干劲或动力。','富有想象力、生动活泼的风格，尤其指文风。']
+}
+const translations=new Map()
+function definitions(r){
+  if(!r?.definition)return ''
+  return r.definition.split('\n').filter(Boolean).map((line,i)=>{
+    const text=line.replace(/^(?:n|a|v|adv|adj|vi|vt|s|r)\.\s*/i,'')
+    const cn=Object.hasOwn(paired,r.name)?paired[r.name][i]:''
+    return '<span class="sense"><button type="button" class="readLine" data-lang="en-US" data-line="'+e(text)+'">🔊 '+e(line)+'</button><span class="senseCN" data-fixed="'+e(cn||'')+'"></span></span>'
+  }).join('')
+}
+function showCN(target,cn,machine){
+  target.innerHTML='<button type="button" class="readLine" data-lang="zh-CN" data-line="'+e(cn)+'">🔊 '+(machine?'机译 · ':'中文 · ')+e(cn)+'</button>'
+}
+async function translateSenses(root){
+  const pending=[]
+  for(const target of root.querySelectorAll('.senseCN:empty')){
+    const text=target.previousElementSibling.dataset.line
+    const key='ec-zh-1:'+text
+    let cn=target.dataset.fixed
+    try{cn=cn||localStorage.getItem(key)}catch{}
+    if(cn){showCN(target,cn,!target.dataset.fixed);continue}
+    target.textContent='正在查询中文…'
+    pending.push({target,text,key})
+  }
+  while(pending.length&&root.isConnected){
+    const batch=pending.splice(0,6)
+    const q=batch.map(x=>x.text).join('\n')
+    try{
+      if(!translations.has(q)){
+        const task=fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(8500)})
+          .then(resp=>resp.json()).then(res=>res[0].map(v=>v[0]).join('').trim().split(/\r?\n/))
+          .finally(()=>translations.delete(q))
+        translations.set(q,task)
+      }
+      const result=await translations.get(q)
+      if(result.length!==batch.length||result.some(x=>!x.trim()))throw Error()
+      result.forEach((cn,i)=>{
+        const {target,key}=batch[i]
+        showCN(target,cn,true)
+        try{if(localStorage.length<400)localStorage.setItem(key,cn)}catch{}
+      })
+    }catch{
+      for(const {target} of batch){
+        target.innerHTML='<button type="button">中文暂不可用，点此重试</button>'
+        target.firstChild.onclick=()=>{target.replaceChildren();translateSenses(root)}
+      }
+    }
+  }
+}
+let speaking=null
+function stopReading(){
+  if(!speaking)return
+  speaking.removeAttribute('aria-pressed')
+  speaking=null
+  window.speechSynthesis?.cancel()
+  activePronunciationAudio?.pause?.()
+}
+document.addEventListener('click',ev=>{
+  const btn=ev.target.closest('.readLine')
+  if(!btn){if(speaking)stopReading();return}
+  ev.preventDefault()
+  const same=btn===speaking
+  stopReading()
+  if(same)return
+  const text=btn.dataset.line,lang=btn.dataset.lang
+  if(btn.classList.contains('headRead')){speakWord(text);return}
+  activePronunciationAudio?.pause?.()
+  speaking=btn;btn.setAttribute('aria-pressed','true')
+  const done=()=>{if(speaking===btn){speaking=null;btn.removeAttribute('aria-pressed')}}
+  const fallback=()=>{
+    if(speaking!==btn)return
+    const url='https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&le='+(lang==='zh-CN'?'zh':'en')+'&type=2'
+    if(!playPronunciationAudio(url,text,done)){done();return}
+    activePronunciationAudio.onended=done
+  }
+  try{
+    const synth=window.speechSynthesis
+    synth.cancel();synth.resume()
+    const u=new SpeechSynthesisUtterance(text)
+    u.lang=lang;u.rate=.85
+    u.onend=done;u.onerror=fallback
+    synth.speak(u)
+  }catch{fallback()}
+},true)
+document.addEventListener('toggle',ev=>{
+  if(ev.target.matches?.('details.bilingual')&&ev.target.open)translateSenses(ev.target)
+},true)
+document.addEventListener('close',stopReading,true)
+
+
 function wordForms(r){
     const labels={p:'过去式',d:'过去分词',i:'现在分词',3:'第三人称单数',s:'复数',r:'比较级',t:'最高级',0:'原形'}
     const forms=(r?.exchange||'').split('/').map(v=>v.split(':')).filter(([k])=>Object.hasOwn(labels,k)).map(([k,v])=>labels[k]+' '+v).join('　')
@@ -241,9 +335,9 @@ window.inlineDictionary=async word=>{
   box.innerHTML='<strong>ECDICT 英汉词典</strong><p>'+e(r?.gloss||(r===null?'词库暂不可用，请联网重试。':'暂无中文释义，可展开在线英文补充。'))+'</p>'+
     (forms?'<p>'+e(forms)+'</p>':'')+
     '<small>'+e([r?.frequency?'词频排名 '+r.frequency:''].filter(Boolean).join('　'))+'</small>'+
-    (r?.definition?'<details><summary>英文释义</summary><p>'+e(r.definition)+'</p></details>':'')+
+    (r?.definition?'<details class="bilingual"><summary>中英释义 · 点读</summary>'+definitions(r)+'</details>':'')+
     '<div><button type="button">听发音</button> <button type="button"></button></div>'
-  const [play,star]=box.querySelectorAll('button')
+  const [play,star]=box.lastElementChild.querySelectorAll('button')
   play.onclick=()=>speakWord(word)
   const refresh=()=>star.textContent=list('studyBook').includes(word)?'移出生词本':'收藏到生词本'
   star.onclick=()=>{if(toggle('studyBook',word))refresh();else star.textContent='保存失败，请检查空间'}
@@ -271,7 +365,7 @@ function dictionary(term){
     hit.innerHTML='<div class="libCard"><h3>'+e(word)+'</h3><small>'+e(base.ipa||r?.ipa||'暂无音标')+'</small> <button class="voice">听发音</button>'+
       (cn?'<p>课程释义 · '+e(cn)+'</p>':'')+'<p>'+e(gloss)+'</p>'+
       (forms?'<p>'+e(forms)+'</p>':'')+(r?.frequency?'<small>词频排名 '+e(r.frequency)+'</small>':'')+
-      (r?.definition?'<details><summary>英文释义</summary><p>'+e(r.definition)+'</p></details>':'')+
+      (r?.definition?'<details class="bilingual"><summary>中英释义 · 点读</summary>'+definitions(r)+'</details>':'')+
       '<div class="libRow"><button class="star"></button><a target="_blank" rel="noopener noreferrer" href="https://dict.youdao.com/result?lang=en&word='+encodeURIComponent(word)+'">有道在线查词 ↗</a></div></div><label>首次听写日期<input type="date"></label><button class="schedule">加入听写与复习</button><p>首次实际听写并保存批改后，按原有规则安排复习。仅收藏不会改变听写清单。</p>'
     hit.querySelector('.voice').onclick=()=>speakWord(word)
     const star=hit.querySelector('.star'),date=hit.querySelector('input'),add=hit.querySelector('.schedule')
@@ -357,7 +451,7 @@ async function fillCard(box){
   let body='',preview=''
   if(r){
     preview=r.gloss.split('\n')[0]||r.definition.split('\n')[0]||'暂无释义'
-    body=[r.gloss.split('\n').slice(1).join('\n'),wordForms(r),r.frequency?'词频排名 '+r.frequency:'',r.definition].filter(Boolean).map(v=>'<span>'+e(v)+'</span>').join('')
+    body=[r.gloss.split('\n').slice(1).join('\n'),wordForms(r),r.frequency?'词频排名 '+r.frequency:''].filter(Boolean).map(v=>'<span>'+e(v)+'</span>').join('')+definitions(r)
   }else if(r===false&&parts.length>1){
     preview='未收录整条短语，以下为分词释义'
     for(const part of parts){
@@ -368,6 +462,10 @@ async function fillCard(box){
   if(!box.isConnected)return
   box.innerHTML='<strong>ECDICT</strong> '+e(preview)+(body?'<button type="button"></button><span class="moreLex">'+body+'</span>':r===null?'<button type="button">重试</button>':'')
   const btn=box.querySelector('button')
+  const read=document.createElement('button')
+  read.type='button';read.className='readLine headRead';read.dataset.line=word
+  read.textContent='🔊 '+word
+  box.firstElementChild.after(read)
   if(!btn)return
   if(!body){btn.onclick=()=>fillCard(box);return}
   const toggleDetail=()=>{
@@ -375,6 +473,7 @@ async function fillCard(box){
     btn.textContent=expanded?'收起释义':'展开详情'
     btn.setAttribute('aria-expanded',String(expanded))
     box.lastChild.hidden=!expanded
+    if(expanded)translateSenses(box)
   }
   btn.onclick=()=>{if(opened.has(word))opened.delete(word);else opened.add(word);toggleDetail()}
   toggleDetail()

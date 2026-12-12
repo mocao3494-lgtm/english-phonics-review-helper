@@ -36,3 +36,9 @@
 #correctionWords .gradeDefinition button{display:inline-block;width:auto;border:0;border-radius:8px;margin:2px 4px;padding:5px 9px;background:#dfefe8;color:#155948;font:600 13px system-ui;cursor:pointer}
 #correctionWords .moreLex[hidden]{display:none!important}
 #correctionWords .moreLex>span{display:block;white-space:pre-line;border-top:1px solid #d3e8e2;padding-top:5px;margin-top:5px}
+
+#correctionWords .gradeDefinition .readLine,#studyLibrary .readLine,#inlineLex .readLine{display:block;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#164337;background:transparent;font:inherit;padding:7px 2px;border:0;margin:0;cursor:pointer;line-height:1.55}
+#correctionWords .gradeDefinition .headRead{display:inline-block;font-weight:700;width:auto;background:#deeee8;padding:6px 9px;margin:3px 6px;border-radius:10px}
+.sense,.senseCN{display:block}
+#correctionWords .gradeDefinition .senseCN .readLine,#studyLibrary .senseCN .readLine,#inlineLex .senseCN .readLine{color:#235e83;background:#edf5fa;border-radius:8px;padding:7px}
+#correctionWords .gradeDefinition .readLine[aria-pressed=true],#studyLibrary .readLine[aria-pressed=true],#inlineLex .readLine[aria-pressed=true]{background:#ffedb9;color:#694700}
