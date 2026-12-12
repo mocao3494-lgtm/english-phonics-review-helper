@@ -299,6 +299,7 @@ const groups=[
 const shortGloss={complex:'复杂的',energy:'精力；能量',clown:'小丑','film star':'电影明星',easier:'更容易的',treasure:'宝藏',fair:'集市；公平的'}
 function focusLine(w){
   if(Object.hasOwn(cues,w))return cues[w]
+  if(Object.hasOwn(window.kidData.hints,w))return window.kidData.hints[w]
   if(w.includes(' '))return '按空格分开读，再把短语连起来。'
   const match=groups.find(([sp,ph,words])=>words.split(' ').includes(w)&&w.includes(sp))
   return match?match[0]+' 在这里读 /'+match[1].split(' ').map(c=>ipaMap[c]||c).join('')+'/。':phonicsRuleHint(w,itemFor(w,allMetas()).ipa,'先慢读，再把各个音连起来。')
@@ -319,22 +320,29 @@ function exampleRows(w){
   return [0,2].sort((a,b)=>score(a)-score(b)).map(i=>'<span class="miniPair">'+voice(pairs[i])+voice(pairs[i+1],'zh-CN')+'</span>').join('')
 }
 function relatives(w){
+  if(!Object.hasOwn(window.kidData.chunks,w))return ''
   const known=new Set([...learnedVocabulary().map(x=>norm(x.word)),...data.records.flatMap(r=>(r.reviewedWords||[]).filter(x=>typeof x==='string').map(norm))])
-  const group=groups.find(([sp,ph,words])=>w.includes(sp)&&words.split(' ').includes(w))
+  const matches=(word,sp,ph)=>window.kidData.chunks[word]?.some(([letters,sound])=>letters===sp&&sound===ph)
+  const group=groups.find(([sp,ph,words])=>matches(w,sp,ph)&&words.split(' ').includes(w))
   if(!group)return ''
   const [sp,ph,words]=group
-  const others=words.split(' ').filter(x=>x!==w&&x.includes(sp)).sort((a,b)=>Number(known.has(b))-Number(known.has(a))).slice(0,3)
+  const others=words.split(' ').filter(x=>x!==w&&matches(x,sp,ph)).sort((a,b)=>Number(known.has(b))-Number(known.has(a))).slice(0,3)
+  if(!others.length)return ''
   return '<h3>一起拼 · '+sp+' /'+ph.split(' ').map(x=>ipaMap[x]||x).join('')+'/</h3><div class="practiceBar">'+others.map(x=>voice(x)).join('')+'</div>'
 }
+const displayNames=Object.fromEntries([...window.MASTER_DAILY_PLAN.flatMap(day=>day.words),...learnedVocabulary()].map(x=>[norm(x.word),x.word]))
 function practice(w,detail,r){
   const codes=Object.hasOwn(phones,w)?phones[w]:null
   const pieces=Object.hasOwn(window.kidData.chunks,w)?window.kidData.chunks[w]:null
-  const wordHtml=pieces?pieces.map(([letters,sound])=>letters==='/'?' / ':'<button type="button" class="piece" data-piece="'+sound+'">'+phonicsBlockHtml(letters)+'</button>').join(''):phonicsBreakdownHtml(w)
-  const sounds=codes?codes.map(c=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+(ipaMap[c]||c)+'/</button>').join(''):''
+  const rawName=Object.hasOwn(displayNames,w)?displayNames[w]:w
+  let offset=0
+  const wordHtml=pieces?pieces.map(([letters,sound])=>letters==='/'?(offset++,' / '):'<button type="button" class="piece" data-piece="'+sound+'">'+phonicsBlockHtml(rawName.slice(offset,(offset+=letters.length)))+'</button>').join(''):phonicsBreakdownHtml(w)
+  const stressed=/\b(earth|turn|thursday|nurse|curly|curlier|first|third|bird|girl|worst|thirsty|shirt|purple|circus|burn|work|homework|herbivores)\b/.test(w)
+  const sounds=codes?codes.map((c,index)=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+(c==='er'&&stressed&&index===codes.indexOf('er')?'ɝ':ipaMap[c]||c)+'/</button>').join(''):''
   const cn=brief(w,detail.gloss&&!detail.gloss.startsWith('请按')?detail.gloss:r?.gloss)
   const ex=exampleRows(w)
   return '<div class="kidPractice"><div class="bigWord">'+wordHtml+'</div><p>'+e(focusLine(w))+'</p>'+
-    (sounds?'<small>美式分音 · 点音标听一听</small><div class="practiceBar">'+sounds+'</div>':'')+
+    (sounds?'<small>美式分音 · 点字母块或音标听一听</small><div class="practiceBar">'+sounds+'</div>':'')+
     '<div class="practiceBar">'+(codes?'<button type="button" data-sequence="'+codes.join(' ')+'">逐音听</button>':'')+voice(w,'en-US','慢读',.57)+voice(w,'en-US','正常读',.95)+'</div>'+
     '<div class="kidMeaning">'+(detail.ipa?ipaStatusHtml(w,detail.ipa):e(r?.ipa||''))+(cn?voice(cn,'zh-CN',cn):'')+'</div>'+
     (ex?'<h3>放进句子里</h3>'+ex:'')+relatives(w)+'</div>'
@@ -342,7 +350,7 @@ function practice(w,detail,r){
 let currentAudio,run=0
 function endAudio(){
   run++;currentAudio?.pause();currentAudio=null
-  document.querySelectorAll('[data-sound].playing').forEach(b=>b.classList.remove('playing'))
+  document.querySelectorAll('[data-sound].playing,[data-piece].playing').forEach(b=>b.classList.remove('playing'))
 }
 document.addEventListener('click',ev=>{
   endAudio()
@@ -351,16 +359,17 @@ document.addEventListener('click',ev=>{
   ev.preventDefault()
   window.speechSynthesis?.cancel();activePronunciationAudio?.pause?.();const token=run,seq=(btn.dataset.sequence||btn.dataset.piece||btn.dataset.sound).split(' ')
   const nodes=btn.dataset.sequence?[...btn.closest('.kidPractice').querySelectorAll('[data-sound]')]:[btn]
+  const card=btn.closest('.kidPractice'),marks=[...card.querySelectorAll('[data-piece]')].flatMap(x=>x.dataset.piece.split(' ').map(()=>x))
   let i=0
   const audio=currentAudio=new Audio()
   function next(){
     if(token!==run||!seq.length)return
     const code=seq.shift()
     if(code==='/'){setTimeout(next,280);return}
-    const mark=btn.dataset.piece?btn:nodes[i++];mark?.classList.add('playing')
+    const mark=btn.dataset.piece?btn:nodes[i],other=btn.dataset.sequence?marks[i]:btn.dataset.sound?marks[[...card.querySelectorAll('[data-sound]')].indexOf(btn)]:null;i++;mark?.classList.add('playing');other?.classList.add('playing')
     audio.src='data:audio/wav;base64,'+window.kidSounds[code]
-    audio.onended=()=>{mark?.classList.remove('playing');setTimeout(next,75)}
-    audio.play().catch(()=>{mark?.classList.remove('playing');if(run===token)showActionToast('分音播放失败，请检查媒体音量和浏览器权限。')})
+    audio.onended=()=>{mark?.classList.remove('playing');other?.classList.remove('playing');setTimeout(next,75)}
+    audio.play().catch(()=>{mark?.classList.remove('playing');other?.classList.remove('playing');if(run===token)showActionToast('分音播放失败，请检查媒体音量和浏览器权限。')})
   }
   next()
 },true)
@@ -385,7 +394,7 @@ window.inlineDictionary=async w=>{
   paint(null)
   if(!detail.ipa||detail.gloss?.startsWith('请按')){
     const r=await lookup(w)
-    if(r&&ticket===detailSeq)paint(r)
+    if(r&&ticket===detailSeq&&!box.querySelector('.playing,[aria-pressed=true]'))paint(r)
   }
 }
 
@@ -476,7 +485,7 @@ const expanded=new Set()
 function populate(){
   for(const box of grading.querySelectorAll('[data-grade-word]')){
     const w=box.dataset.gradeWord
-    const hint=box.parentElement.querySelector('.phonics-detail');if(hint&&Object.hasOwn(cues,w))hint.textContent=cues[w]
+    const hint=box.parentElement.querySelector('.phonics-detail');if(hint)hint.textContent=focusLine(w)
     if(!Object.hasOwn(examples,w)){box.hidden=true;continue}
     box.innerHTML='<button type="button" class="miniToggle"></button><span class="miniBody" hidden></span>'
     const button=box.firstChild

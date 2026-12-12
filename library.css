@@ -67,3 +67,6 @@
 #inlineLex .piece,#studyLibrary .piece{display:inline-block;min-height:44px;border-radius:9px;padding:4px 7px;margin:2px;background:#e8f5ef;color:#135949;font:inherit;border:0;cursor:pointer}
 #inlineLex .piece.playing,#studyLibrary .piece.playing{background:#ffdf91}
 #inlineLex .piece em,#studyLibrary .piece em{font-style:normal}
+
+#inlineLex button[data-piece],#studyLibrary button[data-piece]{min-width:32px;touch-action:manipulation}
+#inlineLex .piece.playing em,#studyLibrary .piece.playing em{color:#683500}
