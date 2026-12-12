@@ -42,3 +42,28 @@
 .sense,.senseCN{display:block}
 #correctionWords .gradeDefinition .senseCN .readLine,#studyLibrary .senseCN .readLine,#inlineLex .senseCN .readLine{color:#235e83;background:#edf5fa;border-radius:8px;padding:7px}
 #correctionWords .gradeDefinition .readLine[aria-pressed=true],#studyLibrary .readLine[aria-pressed=true],#inlineLex .readLine[aria-pressed=true]{background:#ffedb9;color:#694700}
+#studyLibrary .kidPractice,#inlineLex .kidPractice{font:16px/1.55 system-ui;color:#193e37;overflow-wrap:anywhere}
+.kidPractice .bigWord{color:#124e43;font:bold clamp(24px,5vw,34px)/1.4 system-ui;letter-spacing:.02em}
+.kidPractice h3{font-size:17px;margin:18px 0 4px}
+.kidPractice .kidMeaning{padding:12px;margin-top:10px;background:#f1f8f5;border-radius:14px}
+#inlineLex .practiceBar,#studyLibrary .practiceBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+#inlineLex .practiceBar button,#studyLibrary .practiceBar button{display:inline-block;width:auto;background:#e5f3ed;border-radius:12px;padding:9px 12px;margin:0;color:#145449;font:600 15px system-ui;min-height:42px}
+#inlineLex .practiceBar button[data-sequence],#studyLibrary .practiceBar button[data-sequence],#inlineLex .nextKid{background:#175c4d;color:white}
+#inlineLex button.playing,#studyLibrary button.playing{background:#ffcf75;color:#593506}
+#inlineLex button:disabled{opacity:.45}
+.miniPair{display:block;background:#f4f8f6;border-radius:12px;margin:8px 0;padding:6px 10px}
+#inlineLex .miniPair .readLine,#studyLibrary .miniPair .readLine,#correctionWords .miniPair .readLine{margin:0;border-radius:8px;line-height:1.45;min-height:38px}
+#inlineLex .miniPair [data-lang="zh-CN"],#correctionWords .miniPair [data-lang="zh-CN"],#studyLibrary .miniPair [data-lang="zh-CN"]{color:#49677a;font-size:14px}
+#correctionWords .gradeDefinition{background:none;padding:0;margin:4px 0}
+#correctionWords .gradeDefinition[hidden],#correctionWords .miniBody[hidden]{display:none!important}
+#correctionWords .gradeDefinition .miniToggle{margin:0;min-height:36px}
+#correctionWords .correction-choice .phonics-word{font-size:1.16em}
+#gradeLex button{padding:8px 3px;font-size:14px}
+#dictionaryDetailDialog{box-sizing:border-box;max-width:min(94vw,660px)}
+#dictionaryDetailDialog .dictionary-detail-head{position:sticky;top:0;background:#fffcf7;z-index:3}
+#studyLibrary .kidPractice p,#inlineLex .kidPractice p{margin:6px 0 10px}
+
+
+#inlineLex .piece,#studyLibrary .piece{display:inline-block;min-height:44px;border-radius:9px;padding:4px 7px;margin:2px;background:#e8f5ef;color:#135949;font:inherit;border:0;cursor:pointer}
+#inlineLex .piece.playing,#studyLibrary .piece.playing{background:#ffdf91}
+#inlineLex .piece em,#studyLibrary .piece em{font-style:normal}

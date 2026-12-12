@@ -226,58 +226,6 @@ document.getElementById('detailToBook').onclick=()=>{
   detail.close();openTab(0,detail.dataset.term)
 }
 
-const paired={
-  complex:['由多个复杂且彼此相关的部分构成的整体。','化学中的配合物，由中心原子和与它结合或配位的其他原子组成。','心理学中的情结。某些情绪和冲动虽然被压抑、未被自己察觉，仍会影响行为。','结构复杂的，由相互关联的部分组成。'],
-  energy:['物理学中的能量，表示物理系统做功的能力，单位有焦耳或尔格。','使劲、用力。','积极进取的干劲或动力。','富有想象力、生动活泼的风格，尤其指文风。']
-}
-const translations=new Map()
-function definitions(r){
-  if(!r?.definition)return ''
-  return r.definition.split('\n').filter(Boolean).map((line,i)=>{
-    const text=line.replace(/^(?:n|a|v|adv|adj|vi|vt|s|r)\.\s*/i,'')
-    const cn=Object.hasOwn(paired,r.name)?paired[r.name][i]:''
-    return '<span class="sense"><button type="button" class="readLine" data-lang="en-US" data-line="'+e(text)+'">🔊 '+e(line)+'</button><span class="senseCN" data-fixed="'+e(cn||'')+'"></span></span>'
-  }).join('')
-}
-function showCN(target,cn,machine){
-  target.innerHTML='<button type="button" class="readLine" data-lang="zh-CN" data-line="'+e(cn)+'">🔊 '+(machine?'机译 · ':'中文 · ')+e(cn)+'</button>'
-}
-async function translateSenses(root){
-  const pending=[]
-  for(const target of root.querySelectorAll('.senseCN:empty')){
-    const text=target.previousElementSibling.dataset.line
-    const key='ec-zh-1:'+text
-    let cn=target.dataset.fixed
-    try{cn=cn||localStorage.getItem(key)}catch{}
-    if(cn){showCN(target,cn,!target.dataset.fixed);continue}
-    target.textContent='正在查询中文…'
-    pending.push({target,text,key})
-  }
-  while(pending.length&&root.isConnected){
-    const batch=pending.splice(0,6)
-    const q=batch.map(x=>x.text).join('\n')
-    try{
-      if(!translations.has(q)){
-        const task=fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(8500)})
-          .then(resp=>resp.json()).then(res=>res[0].map(v=>v[0]).join('').trim().split(/\r?\n/))
-          .finally(()=>translations.delete(q))
-        translations.set(q,task)
-      }
-      const result=await translations.get(q)
-      if(result.length!==batch.length||result.some(x=>!x.trim()))throw Error()
-      result.forEach((cn,i)=>{
-        const {target,key}=batch[i]
-        showCN(target,cn,true)
-        try{if(localStorage.length<400)localStorage.setItem(key,cn)}catch{}
-      })
-    }catch{
-      for(const {target} of batch){
-        target.innerHTML='<button type="button">中文暂不可用，点此重试</button>'
-        target.firstChild.onclick=()=>{target.replaceChildren();translateSenses(root)}
-      }
-    }
-  }
-}
 let speaking=null
 function stopReading(){
   if(!speaking)return
@@ -294,7 +242,7 @@ document.addEventListener('click',ev=>{
   stopReading()
   if(same)return
   const text=btn.dataset.line,lang=btn.dataset.lang
-  if(btn.classList.contains('headRead')){speakWord(text);return}
+  if(btn.dataset.rate==='.95'){speakWord(text);return}
   activePronunciationAudio?.pause?.()
   speaking=btn;btn.setAttribute('aria-pressed','true')
   const done=()=>{if(speaking===btn){speaking=null;btn.removeAttribute('aria-pressed')}}
@@ -308,41 +256,140 @@ document.addEventListener('click',ev=>{
     const synth=window.speechSynthesis
     synth.cancel();synth.resume()
     const u=new SpeechSynthesisUtterance(text)
-    u.lang=lang;u.rate=.85
+    u.lang=lang;u.rate=Number(btn.dataset.rate)||.82
     u.onend=done;u.onerror=fallback
     synth.speak(u)
   }catch{fallback()}
 },true)
-document.addEventListener('toggle',ev=>{
-  if(ev.target.matches?.('details.bilingual')&&ev.target.open)translateSenses(ev.target)
-},true)
 document.addEventListener('close',stopReading,true)
 
 
-function wordForms(r){
-    const labels={p:'过去式',d:'过去分词',i:'现在分词',3:'第三人称单数',s:'复数',r:'比较级',t:'最高级',0:'原形'}
-    const forms=(r?.exchange||'').split('/').map(v=>v.split(':')).filter(([k])=>Object.hasOwn(labels,k)).map(([k,v])=>labels[k]+' '+v).join('　')
 
-    return forms
+window.kidBrief=brief;window.kidCue=focusLine;
+const {phones,examples}=window.kidData
+const ipaMap={aa:'ɑ',ae:'æ',ah:'ʌ',ax:'ə',ao:'ɔ',aw:'aʊ',ay:'aɪ',ch:'tʃ',dh:'ð',eh:'e',er:'ɚ',ey:'eɪ',ih:'ɪ',iy:'iː',jh:'dʒ',ng:'ŋ',ow:'oʊ',oy:'ɔɪ',sh:'ʃ',th:'θ',uh:'ʊ',uw:'uː',zh:'ʒ',g:'ɡ',y:'j'}
+const cues={
+  clown:'cl 连读 /kl/，ow 读 /aʊ/，最后用鼻音 /n/ 收尾。',
+  energy:'分三拍读 en · er · gy，重音在第一拍。这里的 g 读 /dʒ/。',
+  complex:'分两拍读 com · plex。重音在第一拍，词尾 x 发 /ks/。',
+  'film star':'先读 film，再读 star。注意 film 末尾的 /l/ 和 /m/。',
+  'pop star':'先读 pop，再读 star。注意两个词中间的空格。',
+  treasure:'这里的 ea 读 /e/，s 读 /ʒ/。',
+  teacher:'ea 读 /iː/，ch 读 /tʃ/，最后轻读 er。',
+  easier:'先读 easy，再听结尾的变化。写比较级时把 y 变成 i，再加 er。',
+  cow:'ow 读 /aʊ/，和 how 中的 ow 发音相同。',
+  show:'sh 读 /ʃ/，ow 和 snow 中的 ow 发音相同。',
+  reading:'ea 发 /iː/，末尾 ing 发 /ɪŋ/。',
+  photo:'ph 合起来发 /f/，不要把 h 单独读出来。',
+  'make bed':'说“整理床铺”时，常说 make my bed 或 make the bed。',
+  'clean bedroom':'说“打扫卧室”时，常说 clean my bedroom。'
 }
-let detailRequest=0
-window.inlineDictionary=async word=>{
-  const request=++detailRequest,box=document.getElementById('inlineLex')
-  box.innerHTML='<strong>ECDICT 英汉词典</strong><p>正在查词…</p>'
-  const r=await lookup(word)
-  if(request!==detailRequest)return
-  const forms=wordForms(r)
-  box.innerHTML='<strong>ECDICT 英汉词典</strong><p>'+e(r?.gloss||(r===null?'词库暂不可用，请联网重试。':'暂无中文释义，可展开在线英文补充。'))+'</p>'+
-    (forms?'<p>'+e(forms)+'</p>':'')+
-    '<small>'+e([r?.frequency?'词频排名 '+r.frequency:''].filter(Boolean).join('　'))+'</small>'+
-    (r?.definition?'<details class="bilingual"><summary>中英释义 · 点读</summary>'+definitions(r)+'</details>':'')+
-    '<div><button type="button">听发音</button> <button type="button"></button></div>'
-  const [play,star]=box.lastElementChild.querySelectorAll('button')
-  play.onclick=()=>speakWord(word)
-  const refresh=()=>star.textContent=list('studyBook').includes(word)?'移出生词本':'收藏到生词本'
-  star.onclick=()=>{if(toggle('studyBook',word))refresh();else star.textContent='保存失败，请检查空间'}
-  refresh()
+const groups=[
+ ['ow','aw','cow how down brown town clown now cloud'],['ow','ow','show snow yellow window rainbow grown-up'],
+ ['ee','iy','tree green see bee sheep feet sleep three feed week'],['ea','iy','sea tea teacher reading eating meat beach leaf leaves dream clean'],
+ ['igh','ay','light night bright lights'],['sh','sh','she shop fish shoes wash show dishwasher'],['ch','ch','chair teacher lunch beach choose kitchen'],
+ ['ph','f','photo dolphin elephant'],['ai','ey','train rain rainbow wait straight'],['ay','ey','day play playing'],
+ ['oo','uh','book look foot'],['oo','uw','food moon room zoo school'],['ar','aa r','star farm car park farmer'],
+ ['oa','ow','boat goat coat road'],['er','er','teacher farmer singer sister energy brother'],['ng','ng','sing ring king running playing reading'],
+ ['ck','k','duck clock black socks rock'],['cl','k l','clown clock clap cloud clean classroom'],['st','s t','star study start station stop'],
+ ['ir','er','bird girl shirt first'],['ur','er','nurse turn purple'],['or','ao r','horse short sport morning'],
+ ['a','ae','cat bag hat bat apple black rabbit'],['e','eh','bed pen hen red egg leg energy'],['i','ih','pig sit fish milk big film'],
+ ['u','ah','bus cup sun fun run jump'],['x','k s','box fox complex six']
+]
+const shortGloss={complex:'复杂的',energy:'精力；能量',clown:'小丑','film star':'电影明星',easier:'更容易的',treasure:'宝藏',fair:'集市；公平的'}
+function focusLine(w){
+  if(Object.hasOwn(cues,w))return cues[w]
+  if(w.includes(' '))return '按空格分开读，再把短语连起来。'
+  const match=groups.find(([sp,ph,words])=>words.split(' ').includes(w)&&w.includes(sp))
+  return match?match[0]+' 在这里读 /'+match[1].split(' ').map(c=>ipaMap[c]||c).join('')+'/。':phonicsRuleHint(w,itemFor(w,allMetas()).ipa,'先慢读，再把各个音连起来。')
 }
+function brief(w,cn){
+  const own=data.customWords?.find(x=>norm(x.word)===w)?.gloss
+  const meaning=(own&&!own.startsWith('请按')?own:null)||(Object.hasOwn(shortGloss,w)?shortGloss[w]:cn)
+  return String(meaning||'').split('\n')[0].replace(/^(?:n|v|adj|adv|a|vi|vt|prep)\.\s*/,'').split(/[；;,，]/).slice(0,2).join('；')
+}
+function voice(text,lang='en-US',label=text,rate=.82){
+  return '<button type="button" class="readLine" data-line="'+e(text)+'" data-lang="'+lang+'" data-rate="'+rate+'">🔊 '+e(label)+'</button>'
+}
+function exampleRows(w){
+  if(!Object.hasOwn(examples,w))return ''
+  const pairs=examples[w]
+  const known=new Set([...learnedVocabulary().map(x=>norm(x.word)),...data.records.flatMap(r=>(r.reviewedWords||[]).filter(x=>typeof x==='string'&&!(r.errors||[]).includes(x)).map(norm))])
+  const score=i=>pairs[i].toLowerCase().split(/[^a-z']+/).filter(x=>x&&!w.split(' ').includes(x)&&!known.has(x)).length
+  return [0,2].sort((a,b)=>score(a)-score(b)).map(i=>'<span class="miniPair">'+voice(pairs[i])+voice(pairs[i+1],'zh-CN')+'</span>').join('')
+}
+function relatives(w){
+  const known=new Set([...learnedVocabulary().map(x=>norm(x.word)),...data.records.flatMap(r=>(r.reviewedWords||[]).filter(x=>typeof x==='string').map(norm))])
+  const group=groups.find(([sp,ph,words])=>w.includes(sp)&&words.split(' ').includes(w))
+  if(!group)return ''
+  const [sp,ph,words]=group
+  const others=words.split(' ').filter(x=>x!==w&&x.includes(sp)).sort((a,b)=>Number(known.has(b))-Number(known.has(a))).slice(0,3)
+  return '<h3>一起拼 · '+sp+' /'+ph.split(' ').map(x=>ipaMap[x]||x).join('')+'/</h3><div class="practiceBar">'+others.map(x=>voice(x)).join('')+'</div>'
+}
+function practice(w,detail,r){
+  const codes=Object.hasOwn(phones,w)?phones[w]:null
+  const pieces=Object.hasOwn(window.kidData.chunks,w)?window.kidData.chunks[w]:null
+  const wordHtml=pieces?pieces.map(([letters,sound])=>letters==='/'?' / ':'<button type="button" class="piece" data-piece="'+sound+'">'+phonicsBlockHtml(letters)+'</button>').join(''):phonicsBreakdownHtml(w)
+  const sounds=codes?codes.map(c=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+(ipaMap[c]||c)+'/</button>').join(''):''
+  const cn=brief(w,detail.gloss&&!detail.gloss.startsWith('请按')?detail.gloss:r?.gloss)
+  const ex=exampleRows(w)
+  return '<div class="kidPractice"><div class="bigWord">'+wordHtml+'</div><p>'+e(focusLine(w))+'</p>'+
+    (sounds?'<small>美式分音 · 点音标听一听</small><div class="practiceBar">'+sounds+'</div>':'')+
+    '<div class="practiceBar">'+(codes?'<button type="button" data-sequence="'+codes.join(' ')+'">逐音听</button>':'')+voice(w,'en-US','慢读',.57)+voice(w,'en-US','正常读',.95)+'</div>'+
+    '<div class="kidMeaning">'+(detail.ipa?ipaStatusHtml(w,detail.ipa):e(r?.ipa||''))+(cn?voice(cn,'zh-CN',cn):'')+'</div>'+
+    (ex?'<h3>放进句子里</h3>'+ex:'')+relatives(w)+'</div>'
+}
+let currentAudio,run=0
+function endAudio(){
+  run++;currentAudio?.pause();currentAudio=null
+  document.querySelectorAll('[data-sound].playing').forEach(b=>b.classList.remove('playing'))
+}
+document.addEventListener('click',ev=>{
+  endAudio()
+  const btn=ev.target.closest('[data-sequence],[data-sound],[data-piece]')
+  if(!btn)return
+  ev.preventDefault()
+  window.speechSynthesis?.cancel();activePronunciationAudio?.pause?.();const token=run,seq=(btn.dataset.sequence||btn.dataset.piece||btn.dataset.sound).split(' ')
+  const nodes=btn.dataset.sequence?[...btn.closest('.kidPractice').querySelectorAll('[data-sound]')]:[btn]
+  let i=0
+  const audio=currentAudio=new Audio()
+  function next(){
+    if(token!==run||!seq.length)return
+    const code=seq.shift()
+    if(code==='/'){setTimeout(next,280);return}
+    const mark=btn.dataset.piece?btn:nodes[i++];mark?.classList.add('playing')
+    audio.src='data:audio/wav;base64,'+window.kidSounds[code]
+    audio.onended=()=>{mark?.classList.remove('playing');setTimeout(next,75)}
+    audio.play().catch(()=>{mark?.classList.remove('playing');if(run===token)showActionToast('分音播放失败，请检查媒体音量和浏览器权限。')})
+  }
+  next()
+},true)
+document.addEventListener('close',()=>{endAudio();activePronunciationAudio?.pause?.();window.speechSynthesis?.cancel()},true)
+function gradeList(){return [...document.querySelectorAll('#correctionWords [data-correction-word]')].map(x=>norm(x.value))}
+document.getElementById('gradeLearn').onclick=()=>{const w=gradeList()[0];if(w)showDictionaryDetail(w);else showActionToast('当前没有可练习的词。')}
+let detailSeq=0
+window.inlineDictionary=async w=>{
+  const ticket=++detailSeq,box=document.getElementById('inlineLex'),detail=itemFor(w,allMetas())
+  const listWords=gradeList(),i=listWords.indexOf(w)
+  const paint=r=>{
+    box.innerHTML=practice(w,detail,r)+'<div class="practiceBar"><button type="button" class="kidStar"></button>'+
+      (i>=0?'<button type="button" class="prevKid" '+(i===0?'disabled':'')+'>上一个</button><small>'+(i+1)+' / '+listWords.length+'</small><button type="button" class="nextKid" '+(i===listWords.length-1?'disabled':'')+'>下一个</button>':'')+'</div>'
+    const star=box.querySelector('.kidStar')
+    const refresh=()=>star.textContent=list('studyBook').includes(w)?'移出生词本':'收藏生词'
+    refresh();star.onclick=()=>{if(toggle('studyBook',w))refresh();else star.textContent='保存失败'}
+    if(i>=0){
+      box.querySelector('.prevKid').onclick=()=>showDictionaryDetail(listWords[i-1])
+      box.querySelector('.nextKid').onclick=()=>showDictionaryDetail(listWords[i+1])
+    }
+  }
+  paint(null)
+  if(!detail.ipa||detail.gloss?.startsWith('请按')){
+    const r=await lookup(w)
+    if(r&&ticket===detailSeq)paint(r)
+  }
+}
+
+
 function dictionary(term){
   page.innerHTML='<h2>英汉查词</h2><form><input aria-label="英文单词或短语" maxlength="100" placeholder="单词或短语，如 good morning" required><button>查询</button></form><div class="hit" aria-live="polite"></div><details><summary>下载离线词库 · ECDICT 77 万词目</summary><p>默认按需加载。下载完整词库约 72 MB，建议使用 Wi-Fi。浏览器清理数据后可能需要重新下载。</p><button id="getLex">下载离线词库</button><p id="lexState"></p><a href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noopener">词库来源</a></details>'
   const form=page.querySelector('form'),field=form.elements[0],hit=page.querySelector('.hit')
@@ -359,15 +406,8 @@ function dictionary(term){
     const r=await lookup(word)
     if(token!==generation)return
     const base=itemFor(word,allMetas())
-    const cn=base.gloss.startsWith('请按')?'':base.gloss
-    const forms=wordForms(r)
-    const gloss=r?.gloss||(r===null?'词库暂时不可用，请联网重试。':'未收录中文释义，可在线查询。')
-    hit.innerHTML='<div class="libCard"><h3>'+e(word)+'</h3><small>'+e(base.ipa||r?.ipa||'暂无音标')+'</small> <button class="voice">听发音</button>'+
-      (cn?'<p>课程释义 · '+e(cn)+'</p>':'')+'<p>'+e(gloss)+'</p>'+
-      (forms?'<p>'+e(forms)+'</p>':'')+(r?.frequency?'<small>词频排名 '+e(r.frequency)+'</small>':'')+
-      (r?.definition?'<details class="bilingual"><summary>中英释义 · 点读</summary>'+definitions(r)+'</details>':'')+
-      '<div class="libRow"><button class="star"></button><a target="_blank" rel="noopener noreferrer" href="https://dict.youdao.com/result?lang=en&word='+encodeURIComponent(word)+'">有道在线查词 ↗</a></div></div><label>首次听写日期<input type="date"></label><button class="schedule">加入听写与复习</button><p>首次实际听写并保存批改后，按原有规则安排复习。仅收藏不会改变听写清单。</p>'
-    hit.querySelector('.voice').onclick=()=>speakWord(word)
+    hit.innerHTML='<div class="libCard">'+practice(word,base,r)+'<div class="libRow"><button class="star"></button></div></div><label>首次听写日期<input type="date"></label><button class="schedule">加入听写与复习</button><p>收藏不会改变听写清单。实际听写并保存批改后才安排复习。</p>'
+    const refreshTitle=hit.querySelector('.bigWord');refreshTitle.setAttribute('aria-label',word)
     const star=hit.querySelector('.star'),date=hit.querySelector('input'),add=hit.querySelector('.schedule')
     const refresh=()=>star.textContent=list('studyBook').includes(word)?'移出生词本':'收藏到生词本'
     refresh();star.onclick=()=>{toggle('studyBook',word);refresh()}
@@ -431,69 +471,31 @@ function catalog(){
   only.onclick=()=>{only.ariaPressed=String(only.ariaPressed!=='true');draw()}
   draw()
 }
-// Only hydrate the current correction list. Keep dictionary data out of grading records.
 const grading=document.getElementById('correctionWords')
-const recent=new Map(),opened=new Set()
-async function cardLookup(word){
-  if(recent.has(word))return recent.get(word)
-  const item=await lookup(word)
-  if(item!==null){
-    recent.set(word,item)
-    if(recent.size>300)recent.delete(recent.keys().next().value)
-  }
-  return item
-}
-async function fillCard(box){
-  const word=norm(box.dataset.gradeWord)
-  const r=await cardLookup(word)
-  if(!box.isConnected)return
-  const parts=word.split(' ')
-  let body='',preview=''
-  if(r){
-    preview=r.gloss.split('\n')[0]||r.definition.split('\n')[0]||'暂无释义'
-    body=[r.gloss.split('\n').slice(1).join('\n'),wordForms(r),r.frequency?'词频排名 '+r.frequency:''].filter(Boolean).map(v=>'<span>'+e(v)+'</span>').join('')+definitions(r)
-  }else if(r===false&&parts.length>1){
-    preview='未收录整条短语，以下为分词释义'
-    for(const part of parts){
-      const item=await cardLookup(part)
-      body+='<span>'+e(part)+' · '+e(item?.gloss?.split('\n')[0]||'暂无释义')+'</span>'
-    }
-  }else preview=r===null?'词库未加载，请联网重试':'未收录，保留上方课程释义'
-  if(!box.isConnected)return
-  box.innerHTML='<strong>ECDICT</strong> '+e(preview)+(body?'<button type="button"></button><span class="moreLex">'+body+'</span>':r===null?'<button type="button">重试</button>':'')
-  const btn=box.querySelector('button')
-  const read=document.createElement('button')
-  read.type='button';read.className='readLine headRead';read.dataset.line=word
-  read.textContent='🔊 '+word
-  box.firstElementChild.after(read)
-  if(!btn)return
-  if(!body){btn.onclick=()=>fillCard(box);return}
-  const toggleDetail=()=>{
-    const expanded=opened.has(word)
-    btn.textContent=expanded?'收起释义':'展开详情'
-    btn.setAttribute('aria-expanded',String(expanded))
-    box.lastChild.hidden=!expanded
-    if(expanded)translateSenses(box)
-  }
-  btn.onclick=()=>{if(opened.has(word))opened.delete(word);else opened.add(word);toggleDetail()}
-  toggleDetail()
-}
-let version=0
+const expanded=new Set()
 function populate(){
-  const current=++version,queue=Array.from(grading.querySelectorAll('[data-grade-word]'))
-  async function worker(){
-    while(current===version&&queue.length)await fillCard(queue.shift())
+  for(const box of grading.querySelectorAll('[data-grade-word]')){
+    const w=box.dataset.gradeWord
+    const hint=box.parentElement.querySelector('.phonics-detail');if(hint&&Object.hasOwn(cues,w))hint.textContent=cues[w]
+    if(!Object.hasOwn(examples,w)){box.hidden=true;continue}
+    box.innerHTML='<button type="button" class="miniToggle"></button><span class="miniBody" hidden></span>'
+    const button=box.firstChild
+    const refresh=()=>{
+      const on=expanded.has(w)
+      button.textContent=on?'收起例句':'听例句'
+      button.setAttribute('aria-expanded',String(on))
+      box.lastChild.hidden=!on
+      if(on)box.lastChild.innerHTML=exampleRows(w)
+    }
+    button.onclick=()=>{if(expanded.has(w))expanded.delete(w);else expanded.add(w);refresh()}
+    refresh()
   }
-  for(let i=0;i<3;i++)worker()
 }
 grading.addEventListener('click',ev=>{
   if(ev.target.closest('[data-grade-word]')){ev.preventDefault();ev.stopPropagation()}
 })
 new MutationObserver(populate).observe(grading,{childList:true})
 populate()
-window.addEventListener('online',populate)
-
-
 function update(){
   if(!page.querySelector('#getLex'))return
   page.querySelector('#getLex').disabled=download
@@ -512,11 +514,12 @@ async function downloadAll(){
       }
     }
     await Promise.allSettled(Array.from({length:5},worker))
-    populate();progress=count===512?'完整词库已缓存。':'已缓存 '+count+' 份，请检查网络和存储空间，再点下载可续传。'
+    progress=count===512?'完整词库已缓存。':'已缓存 '+count+' 份，请检查网络和存储空间，再点下载可续传。'
   }catch{progress='当前环境无法缓存，请使用 HTTPS 或本地完整版。'}
   finally{download=false;update()}
 }
 })()
+
 
 
 

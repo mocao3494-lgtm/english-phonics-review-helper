@@ -1,4 +1,4 @@
-const CACHE='phonics-helper-v53';
+const CACHE='phonics-helper-v54';
 const APP_SHELL=[
   './',
   './index.html',
@@ -12,7 +12,7 @@ const APP_SHELL=[
   './mastery-baseline.js',
   './planner.js',
   './storage.js',
-  './app.js','./library.js','./library.css'
+  './kids-data.js','./kids-sounds.js','./app.js','./library.js','./library.css'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('phonics-helper-v')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
