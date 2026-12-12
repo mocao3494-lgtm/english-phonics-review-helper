@@ -1,0 +1,28 @@
+#studyTools,#studyLibrary .libTop,#studyLibrary form,#studyLibrary .libRow{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+#studyTools button,#studyLibrary .libTop button{flex:1}
+#studyLibrary{box-sizing:border-box;border:0;border-radius:22px;padding:0 18px 18px;width:min(690px,96vw);max-height:90dvh;color:#183d3a;background:#f4f8f5;overflow:auto;font:16px/1.55 system-ui;overflow-wrap:anywhere}
+#studyLibrary::backdrop{background:#112e30a8}
+#studyLibrary .libTop{position:sticky;top:0;background:#f4f8f5;padding:12px 0;z-index:1;margin:0;gap:4px}
+#studyLibrary button,#studyTools button,#studyLibrary select{background:#deeee8;color:#155849;border:0;border-radius:12px;width:auto;min-height:44px;font:600 14px system-ui;padding:8px;cursor:pointer;margin:0}
+#studyLibrary button[aria-pressed=true],#studyLibrary form button,#studyLibrary .schedule{background:#175c4d;color:white}
+#studyLibrary button:disabled{opacity:.72}
+#studyLibrary input{font:16px system-ui;min-width:0;width:100%;box-sizing:border-box;background:white;color:#173d36;border:1px solid #bfd6cb;padding:12px;border-radius:12px;margin:4px 0}
+#studyLibrary form input{flex:1}
+#studyLibrary .libRow{justify-content:space-between}
+#studyLibrary .libCard{border-radius:16px;padding:16px;background:white;border:1px solid #d6e6df;margin:8px 0}
+#studyLibrary .libGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px}
+#studyLibrary h3,#studyLibrary h2{margin:6px 0;color:#163e35}
+#studyLibrary p{white-space:pre-line;font-size:15px;margin:10px 0}
+#studyLibrary a,#studyLibrary summary,#studyLibrary small{color:#126454}
+#studyLibrary details{padding:10px 0}
+#studyLibrary .schedule{width:100%;margin-top:8px}
+#studyLibrary [role=status]:not(:empty){position:sticky;bottom:0;background:#fff1cf;color:#623c05;padding:10px;border-radius:10px}
+@media(max-width:400px){#studyLibrary{padding:0 10px 12px}#studyLibrary .libTop button{padding:4px 2px;white-space:nowrap}}
+
+#inlineLex{background:white;color:#153e39;border:1px solid #cce4dc;border-radius:16px;padding:16px;margin:10px 0;line-height:1.6;overflow-wrap:anywhere}
+#inlineLex p{white-space:pre-line;margin:8px 0}
+#inlineLex small{color:#48695f}
+#inlineLex button,#detailToBook{border:0;border-radius:12px;background:#175c4d;color:white;min-height:44px;font:600 15px system-ui;padding:10px 14px;margin:8px 0 0;cursor:pointer}
+#detailToBook{width:100%;background:#deeee8;color:#175c4d}
+#onlineExtra,#inlineLex details{margin-top:10px}
+#onlineExtra summary,#inlineLex summary{color:#175c4d;cursor:pointer;padding:6px 0}

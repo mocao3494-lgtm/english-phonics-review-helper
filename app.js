@@ -1412,11 +1412,20 @@ function renderCorrectionPicker(){
 async function enrichCustomEntry(entry,addedDate=''){
   const base=itemFor(entry.word,allMetas());
   let gloss=entry.gloss||(!base.gloss.startsWith('请按')?base.gloss:''),ipa=entry.ipa||(!base.ipa.startsWith('请按')?base.ipa:''),pos=base.pos||'';
+  const previous=(data.customWords||[]).find(x=>norm(x.word)===norm(entry.word));
+  if(previous){
+    if(!entry.ipa&&previous.ipa&&!previous.ipa.startsWith('请按'))ipa=previous.ipa;
+    if(!entry.gloss&&previous.gloss&&!previous.gloss.startsWith('请按'))gloss=previous.gloss;
+  }
+  const lex=await window.studyLookup?.(entry.word);
+  if(lex){
+    gloss=gloss||lex.gloss.split('\n')[0];ipa=ipa||lex.ipa;pos=pos||lex.pos;
+  }
   const jobs=[];
   if(!ipa||!pos)jobs.push(fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(entry.word)}`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(v=>{const x=Array.isArray(v)?v[0]:null;if(x){ipa=ipa||x.phonetic||x.phonetics?.find(p=>p.text)?.text||'';pos=pos||x.meanings?.[0]?.partOfSpeech||'';}}).catch(()=>{}));
   if(!gloss)jobs.push(fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=${encodeURIComponent(entry.word)}`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(v=>{gloss=v?.[0]?.[0]?.[0]||''}).catch(()=>{}));
   await Promise.all(jobs);
-  return {word:norm(entry.word),gloss:gloss||'请按教材核对中文',ipa:ipa||'请按材核对音标',pos,addedDate:addedDate||$('studyDate').value||iso(today)};
+  return {...(lex?{exchange:lex.exchange,frequency:lex.frequency}:{}),word:norm(entry.word),gloss:gloss||'请按教材核对中文',ipa:ipa||'请按教材核对音标',pos,addedDate:addedDate||$('studyDate').value||iso(today)};
 }
 async function addCustomWords(){
   const entries=parseEntries($('customWords').value);if(!entries.length){alert('请先输入至少一个英文单词。');return;}
@@ -1575,11 +1584,16 @@ async function fetchOnlineDictionaryEntries(term){try{const response=await fetch
 function onlineDefinitionsHtml(entries){const rows=(entries||[]).flatMap(entry=>(entry.meanings||[]).flatMap(meaning=>(meaning.definitions||[]).slice(0,2).map(definition=>({pos:meaning.partOfSpeech||'',text:definition.definition||'',example:definition.example||''})))).slice(0,6);return rows.length?'<ol class="online-definition-list">'+rows.map(row=>'<li>'+(row.pos?'<b>'+escapeHtml(row.pos)+'</b> ':'')+escapeHtml(row.text)+(row.example?'<small>'+escapeHtml(row.example)+'</small>':'')+'</li>').join('')+'</ol>':'<p class="help">线上词典没有可显示的详细释义。</p>';}
 async function showDictionaryDetail(term){
   const word=norm(term),dialog=$('dictionaryDetailDialog'),box=$('dictionaryDetailContent');if(!word||!dialog||!box)return;
-  const initial=itemFor(word,allMetas());$('dictionaryDetailTitle').textContent='单词详情：'+word;
-  box.innerHTML='<p class="dictionary-detail-summary"><b>拼读分块：</b>'+phonicsBreakdownHtml(word)+'　<b>音标：</b>'+escapeHtml(initial.ipa||'正在补齐…')+'<br><b>中文释义：</b>'+escapeHtml(initial.gloss||'请按教材核对中文')+'</p><p class="help">正在查询线上词典的英文详细解释…</p>';
+  dialog.dataset.term=word;
+  const online=$('onlineBody');
+  $('onlineExtra').open=false;
+  online.textContent='正在查询…';
+  dialog.scrollTop=0;
+  window.inlineDictionary?.(word);const initial=itemFor(word,allMetas());$('dictionaryDetailTitle').textContent='单词详情：'+word;
+  box.innerHTML='<p class="dictionary-detail-summary"><b>拼读分块：</b>'+phonicsBreakdownHtml(word)+'　<b>音标：</b>'+escapeHtml(initial.ipa||'正在补齐…')+'<br><b>中文释义：</b>'+escapeHtml(initial.gloss||'请按教材核对中文')+'</p>';
   if(typeof dialog.showModal==='function'&&!dialog.open)dialog.showModal();else dialog.setAttribute('open','');
-  try{const parts=word.split(' ').filter(Boolean),results=await Promise.all(parts.map(async part=>({part,entries:await fetchOnlineDictionaryEntries(part)}))),ipa=await lookupFullIpa(word);if(ipa){data.fullIpaCache[word]=ipa;save();}const detail=itemFor(word,allMetas());box.innerHTML='<p class="dictionary-detail-summary"><b>拼读分块：</b>'+phonicsBreakdownHtml(word)+'　<b>音标：</b>'+escapeHtml(detail.ipa||'暂未查到')+'<br><b>中文释义：</b>'+escapeHtml(detail.gloss||'请按教材核对中文')+'</p><div class="dictionary-definition"><b>线上词典详细解释</b>'+results.map(result=>'<section><p><b>'+escapeHtml(result.part)+'</b></p>'+onlineDefinitionsHtml(result.entries)+'</section>').join('')+'</div>';render();}
-  catch(err){box.innerHTML+='<p class="help" style="color:#a64029">线上词典暂时不可用：'+escapeHtml(err?.message||'请稍后重试。')+'</p>';}
+  try{const parts=word.split(' ').filter(Boolean),results=await Promise.all(parts.map(async part=>({part,entries:await fetchOnlineDictionaryEntries(part)}))),ipa=await lookupFullIpa(word);if(ipa){data.fullIpaCache[word]=ipa;save();}if(dialog.dataset.term!==word)return;const detail=itemFor(word,allMetas());box.innerHTML='<p class="dictionary-detail-summary"><b>拼读分块：</b>'+phonicsBreakdownHtml(word)+'　<b>音标：</b>'+escapeHtml(detail.ipa||'暂未查到')+'<br><b>中文释义：</b>'+escapeHtml(detail.gloss||'请按教材核对中文')+'</p>';online.innerHTML='<div class="dictionary-definition">'+results.map(result=>'<section><p><b>'+escapeHtml(result.part)+'</b></p>'+onlineDefinitionsHtml(result.entries)+'</section>').join('')+'</div>';render();}
+  catch(err){if(dialog.dataset.term!==word)return;online.innerHTML='<p class="help" style="color:#a64029">线上词典暂时不可用：'+escapeHtml(err?.message||'请稍后重试。')+'</p>';}
 }
 function clearLocalDictionary(){localDictionarySession=null;$('clearLocalDictionary').hidden=true;$('dictionaryLocalResult').hidden=true;$('dictionaryLocalResult').innerHTML='';setLocalDictionaryStatus(savedDictionaryMeta?'已暂时卸载。常用词典仍保存在本机，下次查询会自动加载。':'已暂时卸载本机词典。');}
 async function forgetSavedDictionary(){if(!confirm('确定删除浏览器里的常用词典副本吗？只会删除本机浏览器副本，电脑“词典库”原文件不会受影响。'))return;try{await deleteSavedDictionary();savedDictionaryMeta=null;localDictionarySession=null;showSavedDictionaryButtons();$('clearLocalDictionary').hidden=true;setLocalDictionaryStatus('已删除本机词典副本。需要时可重新选择 MDX。');}catch{setLocalDictionaryStatus('删除本机词典副本失败，请重试。',true);}}
