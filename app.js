@@ -98,9 +98,8 @@ function shiftedMasterPlans(){
 }
 const sourceMasterPlans=()=>[...(data.curriculumPlan||[]),...shiftedMasterPlans()].sort((a,b)=>a.date.localeCompare(b.date));
 function allMasterPlans(){
-  const todayDate=realToday(),result=[];let lastFuture='';
+  const result=[];let lastFuture='';
   sourceMasterPlans().forEach(plan=>{
-    if(plan.date<todayDate){result.push(plan);return;}
     let effective=plan.date;
     if(lastFuture&&effective<=lastFuture)effective=plus(lastFuture,1);
     while(!dayPreference(effective).learn)effective=plus(effective,1);
@@ -721,8 +720,9 @@ function stableShuffle(items,seedText){
   const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy;
 }
 const DAILY_DICTATION_LIMIT=60;
-function reviewCapacity(n){
-  return Math.max(0,DAILY_DICTATION_LIMIT-n);
+function reviewCapacity(n,overdue,wrong){
+  const goal=overdue>60?60:overdue>30?55:overdue>15?50:45;
+  return Math.max(0,Math.min(DAILY_DICTATION_LIMIT-n,Math.max(goal-n,wrong)));
 }
 function buildPlan(targetDate){
   if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
@@ -730,7 +730,7 @@ function buildPlan(targetDate){
   const used=new Set(fixed.map(x=>norm(x.word))),review=[];
   const due=Object.entries(state).filter(([w,v])=>!used.has(w)&&v.nextDue<=targetDate)
     .sort(([a,x],[b,y])=>x.nextDue.localeCompare(y.nextDue)||y.errors-x.errors||a.localeCompare(b,'en'));
-  const limit=reviewCapacity(fixed.length);
+  const limit=reviewCapacity(fixed.length,due.filter(([,v])=>v.nextDue<targetDate).length,due.filter(([,v])=>v.stage===0).length);
   function take(test,count,tag){
     for(const [word,v] of due){
       if(review.length>=limit||count<=0)break;
@@ -866,7 +866,7 @@ function planHealth(date,list){
   const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
   const wrong=pending.filter(w=>state[w].stage===0);
   const ok=!duplicates.length&&!missing.length&&!early.length&&
-    words.length===required.size+Math.min(reviewCapacity(required.size),due.length)&&
+    words.length===required.size+Math.min(reviewCapacity(required.size,overdue.length,due.filter(w=>state[w].stage===0).length),due.length)&&
     (!wrong.length||words.every(w=>required.has(w)||state[w]?.stage===0));
   const covered=overdue.filter(w=>present.has(w)).length;
   const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(extra?'另有 '+extra+' 个必默词顺延。':'')+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
