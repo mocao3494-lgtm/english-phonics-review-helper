@@ -604,6 +604,12 @@ function baseDictationItems(date,items){
   };
   // 新词（含此前已背但当天才安排默写的词）一定在最前；其余顺序完全沿用同一份冻结清单。
   scheduledNewItemsForDictation(date).forEach(push);
+  for(const r of data.records){
+    if(r.date>=date)continue;
+    for(const w of r.deferredCourseWords||[]){
+      if(!alreadyDictated(w,r.date,date))push({word:w,tag:'已学未默新词·必默'});
+    }
+  }
   customPendingWords(date).forEach(item=>push({word:item.word,gloss:item.gloss,ipa:item.ipa,tag:'家长新增·必默'}));
   cloneItems(items).forEach(push);
   return base;
@@ -714,16 +720,17 @@ function stableShuffle(items,seedText){
   const next=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
   const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy;
 }
-function reviewCapacity(n,backlog){
-  return Math.min(Math.max(0,60-n),backlog?60:(n||5)*5);
+const DAILY_DICTATION_LIMIT=60;
+function reviewCapacity(n){
+  return Math.max(0,DAILY_DICTATION_LIMIT-n);
 }
 function buildPlan(targetDate){
   if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
-  const state=rebuildWordState(targetDate),fixed=baseDictationItems(targetDate,[]);
+  const state=rebuildWordState(targetDate),fixed=baseDictationItems(targetDate,[]).slice(0,DAILY_DICTATION_LIMIT);
   const used=new Set(fixed.map(x=>norm(x.word))),review=[];
   const due=Object.entries(state).filter(([w,v])=>!used.has(w)&&v.nextDue<=targetDate)
     .sort(([a,x],[b,y])=>x.nextDue.localeCompare(y.nextDue)||y.errors-x.errors||a.localeCompare(b,'en'));
-  const limit=reviewCapacity(fixed.length,due.some(([,v])=>v.nextDue<targetDate));
+  const limit=reviewCapacity(fixed.length);
   function take(test,count,tag){
     for(const [word,v] of due){
       if(review.length>=limit||count<=0)break;
@@ -849,7 +856,9 @@ function planHealth(date,list){
   const duplicates=words.filter((w,i)=>words.indexOf(w)!==i);
   if(!dayPreference(date).dictate&&!list.length)return {ok:true,missing:[],duplicates,note:"不默写"};
   if(storedPlanFor(date))return {ok:!duplicates.length,missing:[],duplicates,note:'历史批改，保留原单'};
-  const required=new Set(baseDictationItems(date,[]).map(x=>norm(x.word)));
+  const mandatory=baseDictationItems(date,[]);
+  const required=new Set(mandatory.slice(0,DAILY_DICTATION_LIMIT).map(x=>norm(x.word)));
+  const extra=Math.max(0,mandatory.length-DAILY_DICTATION_LIMIT);
   const missing=[...required].filter(w=>!present.has(w));
   const state=rebuildWordState(date);
   const early=words.filter(w=>!required.has(w)&&(!state[w]||state[w].nextDue>date));
@@ -857,10 +866,10 @@ function planHealth(date,list){
   const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
   const wrong=pending.filter(w=>state[w].stage===0);
   const ok=!duplicates.length&&!missing.length&&!early.length&&
-    words.length===required.size+Math.min(reviewCapacity(required.size,due.some(w=>state[w].nextDue<date)),due.length)&&
+    words.length===required.size+Math.min(reviewCapacity(required.size),due.length)&&
     (!wrong.length||words.every(w=>required.has(w)||state[w]?.stage===0));
   const covered=overdue.filter(w=>present.has(w)).length;
-  const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
+  const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(extra?'另有 '+extra+' 个必默词顺延。':'')+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
     :'清单异常，请暂勿使用。缺少 '+missing.length+' 个，重复 '+duplicates.length+' 个，提前或未知 '+early.length+' 个。';
   return {ok,missing,duplicates,early,pending,wrong,note};
 }
@@ -1358,8 +1367,11 @@ function saveRecord(){
   // 当天打印过的清单就是当天实默写池；这样扫码勾错或手工录后，所有正确词都会进入下一轮线。
   data.printedPlans[date]=cloneItems(dictationItems);
   const reviewedWords=dictationItems.map(x=>norm(x.word));
+  const previousGrade=data.records.find(r=>r.date===date);
+  const deferredCourseWords=previousGrade?(previousGrade.deferredCourseWords||[]):
+    (master?.words||[]).slice(0,5).map(x=>norm(x.word)).filter(w=>!reviewedWords.includes(w));
   data.records=data.records.filter(r=>r.date!==date);
-  const record={date,newWords,errors,letterErrors,nextNewWords,newItems,errorItems,nextNewItems,dictationItems:cloneItems(dictationItems),reviewedWords:reviewedWords.length?reviewedWords:newWords,khan:$('khanDone').value,masterFocus:master?.focus||''};
+  const record={date,deferredCourseWords,newWords,errors,letterErrors,nextNewWords,newItems,errorItems,nextNewItems,dictationItems:cloneItems(dictationItems),reviewedWords:reviewedWords.length?reviewedWords:newWords,khan:$('khanDone').value,masterFocus:master?.focus||''};
   data.records.push(record);data.records.sort((a,b)=>a.date.localeCompare(b.date));invalidateUncorrectedFuturePlans(date);rebuildWordState();
   // 保存下一次清单；明天录入批改结果后，系统就知道哪些词实际参与过默写。
   record.nextPlan=planForDate(plus(date,1));
