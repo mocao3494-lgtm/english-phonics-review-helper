@@ -720,8 +720,29 @@ function stableShuffle(items,seedText){
   const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy;
 }
 const DAILY_DICTATION_LIMIT=60;
-function reviewCapacity(n,overdue,wrong){
-  const goal=overdue>60?60:overdue>30?55:overdue>15?50:45;
+function courseProgress(day){
+  const plans=allMasterPlans().filter(p=>p.words?.length);
+  const last=plans.at(-1)?.date;
+  const done=data.records.some(r=>r.date===day);
+  const remaining=plans.filter(p=>p.date>day||(!done&&p.date===day));
+  const count=remaining.reduce((n,p)=>n+p.words.length,0);
+  return {count,last,consolidating:!count};
+}
+function renderCourseProgress(){
+  const box=document.getElementById('courseProgress');
+  if(!box)return;
+  const day=realToday(),p=courseProgress(day);
+  const due=Object.values(rebuildWordState(plus(day,1))).filter(v=>v.nextDue<day).length;
+  const recent=data.records.filter(r=>r.date<=day).sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
+  const attempts=recent.reduce((n,r)=>n+reviewedWordsFromRecord(r).length,0);
+  const rate=attempts?recent.reduce((n,r)=>n+(r.errors||[]).length,0)/attempts:null;
+  const ready=recent.length===7&&rate!=null&&rate<=0.20&&due===0;
+  const tip=p.consolidating?(ready?'近期错词不超过两成，可考虑续课':'继续巩固，暂不必上传新课'):'预计 '+plus(p.last,1)+' 起集中巩固';
+  box.textContent=(p.consolidating?'集中巩固期':'新词学习期')+' ｜ 剩余新词 '+p.count+' 个 ｜ 逾期待复习 '+due+' 个 ｜ '+tip;
+}
+
+function reviewCapacity(n,overdue,wrong,day){
+  const goal=day&&courseProgress(day).consolidating?60:overdue>60?60:overdue>30?55:overdue>15?50:45;
   return Math.max(0,Math.min(DAILY_DICTATION_LIMIT-n,Math.max(goal-n,wrong)));
 }
 function buildPlan(targetDate){
@@ -730,7 +751,7 @@ function buildPlan(targetDate){
   const used=new Set(fixed.map(x=>norm(x.word))),review=[];
   const due=Object.entries(state).filter(([w,v])=>!used.has(w)&&v.nextDue<=targetDate)
     .sort(([a,x],[b,y])=>x.nextDue.localeCompare(y.nextDue)||y.errors-x.errors||a.localeCompare(b,'en'));
-  const limit=reviewCapacity(fixed.length,due.filter(([,v])=>v.nextDue<targetDate).length,due.filter(([,v])=>v.stage===0).length);
+  const limit=reviewCapacity(fixed.length,due.filter(([,v])=>v.nextDue<targetDate).length,due.filter(([,v])=>v.stage===0).length,targetDate);
   function take(test,count,tag){
     for(const [word,v] of due){
       if(review.length>=limit||count<=0)break;
@@ -866,7 +887,7 @@ function planHealth(date,list){
   const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
   const wrong=pending.filter(w=>state[w].stage===0);
   const ok=!duplicates.length&&!missing.length&&!early.length&&
-    words.length===required.size+Math.min(reviewCapacity(required.size,overdue.length,due.filter(w=>state[w].stage===0).length),due.length)&&
+    words.length===required.size+Math.min(reviewCapacity(required.size,overdue.length,due.filter(w=>state[w].stage===0).length,date),due.length)&&
     (!wrong.length||words.every(w=>required.has(w)||state[w]?.stage===0));
   const covered=overdue.filter(w=>present.has(w)).length;
   const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(extra?'另有 '+extra+' 个必默词顺延。':'')+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
@@ -1188,7 +1209,7 @@ async function copyNextPasteWords(){
   save();
   return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词；明天批改会保持完全相同的顺序。');
 }
-function render(){rebuildWordState();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
+function render(){rebuildWordState();renderCourseProgress();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
   renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderStudyShiftHint();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
   if(last||Object.values(data.tests||{}).some(x=>x!=='')){['analysis','checkPlan','weekend','history','progress','weekReport'].forEach(id=>$(id).classList.remove('hidden'));}
@@ -1322,7 +1343,7 @@ function renderCurriculumNotice(){
   const box=$('curriculumNotice');if(!box)return;
   const dates=allMasterPlans().map(x=>x.date).filter(Boolean).sort();const end=dates.at(-1);if(!end)return;
   const left=Math.ceil((new Date(end+'T12:00:00')-new Date(realToday()+'T12:00:00'))/86400000);
-  const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;box.textContent=(left<0?`课程总表已在 ${end} 结束：请在下方导入下一阶段词；错词复习仍会继续。`:left<=14?`程总表将在 ${end} 结束（还剩 ${left} 天）：建议提前导入下一阶段表。`:`课程总表覆盖至 ${end}。`)+(backupDue?' 已超过 7 天未备份，请导出备份。':'');
+  const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;box.textContent=(left<0?`课程总表已在 ${end} 结束：已进入集中巩固期。`:left<=14?`课程将在 ${end} 结束（还剩 ${left} 天）：学完后自动进入集中巩固期。`:`课程总表覆盖至 ${end}。`)+(backupDue?' 已超过 7 天未备份，请导出备份。':'');
 }
 function errorExportReport(){
   const counts=allErrorCounts(),metas=allMetas(),words=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
