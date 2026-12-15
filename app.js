@@ -714,31 +714,33 @@ function stableShuffle(items,seedText){
   const next=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
   const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy;
 }
+function reviewCapacity(n,backlog){
+  return Math.min(Math.max(0,45-n),backlog?45:(n||5)*5);
+}
 function buildPlan(targetDate){
   if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
-  const state=rebuildWordState(targetDate),mandatory=baseDictationItems(targetDate,[]);
-  const list=[...mandatory],added=new Set(list.map(item=>norm(item.word)));
-  // 每个“实际加入并进入本次默写”的新词，最多带 5 个复习词；新增词数量变化时上限自然变化。
-  const reviewLimit=(mandatory.length||5)*5;let reviews=0;
-  const addReview=(word,tag)=>{
-    word=norm(word);
-    if(word&&!added.has(word)&&reviews<reviewLimit){list.push({word,tag});added.add(word);reviews++;}
-  };
-  // Reserve up to three existing slots for the oldest overdue words.
-  Object.entries(state).filter(([,v])=>v.nextDue<targetDate)
-    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||b[1].errors-a[1].errors)
-    .slice(0,3).forEach(([word,v])=>addReview(word,(v.errors?'错词':'间隔')+'复习·第'+Math.min(v.stage+1,5)+'轮'));
-  // 先放到期错词：越早到期、累计错误越多的优先；超过上限的不删除，仍保留到下次。
-  Object.entries(state).filter(([,s])=>s.errors>0&&s.nextDue<=targetDate)
-    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||b[1].errors-a[1].errors||a[0].localeCompare(b[0]))
-    .forEach(([word,s])=>addReview(word,`错词曲线·第${Math.min(s.stage+1,5)}轮`));
-  // 写对的词同样走 1、3、7、14、30 天间隔曲线。若某天没默写，到期词会在下一次默写时保留为逾期复习，绝不会消失。
-  Object.entries(state).filter(([,s])=>s.errors===0&&s.nextDue<=targetDate)
-    .sort((a,b)=>a[1].nextDue.localeCompare(b[1].nextDue)||a[0].localeCompare(b[0]))
-    .forEach(([word,s])=>addReview(word,`间隔复习·第${Math.min(s.stage+1,5)}轮`));
-  // 课程新词固定在前，复习词以日期稳定打乱；同一日期刷新、复制、打印和批改顺序完全一致。
-  const fixed=list.filter(item=>/新词|必默/.test(item.tag||''));
-  const review=list.filter(item=>!/新词|必默/.test(item.tag||''));
+  const state=rebuildWordState(targetDate),fixed=baseDictationItems(targetDate,[]);
+  const used=new Set(fixed.map(x=>norm(x.word))),review=[];
+  const due=Object.entries(state).filter(([w,v])=>!used.has(w)&&v.nextDue<=targetDate)
+    .sort(([a,x],[b,y])=>x.nextDue.localeCompare(y.nextDue)||y.errors-x.errors||a.localeCompare(b,'en'));
+  const limit=reviewCapacity(fixed.length,due.some(([,v])=>v.nextDue<targetDate));
+  function take(test,count,tag){
+    for(const [word,v] of due){
+      if(review.length>=limit||count<=0)break;
+      if(used.has(word)||!test(v))continue;
+      used.add(word);review.push({word,tag:tag||category(v)});count--;
+    }
+  }
+  function category(v){
+    if(!v.stage)return '错词复习';
+    if(v.stage>=3)return '已掌握抽查';
+    return v.nextDue<targetDate?'积压补习':'近期复习';
+  }
+  take(v=>v.stage===0,limit,'错词复习');
+  take(v=>v.stage<3&&v.nextDue===targetDate,20-review.length,'近期复习');
+  take(v=>v.nextDue<targetDate&&v.stage<3,15,'积压补习');
+  take(v=>v.stage>=3,5,'已掌握抽查');
+  take(()=>true,limit);
   return {list:[...fixed,...stableShuffle(review,targetDate)],due:{}};
 }
 function weakness(){
@@ -843,11 +845,24 @@ function planForDate(date){
   return fresh;
 }
 function planHealth(date,list){
-  const required=(masterPlanFor(date)?.words||[]).map(x=>norm(x.word));
-  const present=new Set((list||[]).map(x=>norm(typeof x==='string'?x:x.word)));
-  const missing=required.filter(word=>!present.has(word));
-  const duplicates=(list||[]).map(x=>norm(typeof x==='string'?x:x.word)).filter((word,index,all)=>all.indexOf(word)!==index);
-  return {ok:!missing.length&&!duplicates.length,missing,duplicates};
+  const words=list.map(x=>norm(typeof x==='string'?x:x.word)),present=new Set(words);
+  const duplicates=words.filter((w,i)=>words.indexOf(w)!==i);
+  if(!dayPreference(date).dictate&&!list.length)return {ok:true,missing:[],duplicates,note:"不默写"};
+  if(storedPlanFor(date))return {ok:!duplicates.length,missing:[],duplicates,note:'历史批改，保留原单'};
+  const required=new Set(baseDictationItems(date,[]).map(x=>norm(x.word)));
+  const missing=[...required].filter(w=>!present.has(w));
+  const state=rebuildWordState(date);
+  const early=words.filter(w=>!required.has(w)&&(!state[w]||state[w].nextDue>date));
+  const due=Object.keys(state).filter(w=>state[w].nextDue<=date&&!required.has(w));
+  const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
+  const wrong=pending.filter(w=>state[w].stage===0);
+  const ok=!duplicates.length&&!missing.length&&!early.length&&
+    words.length===required.size+Math.min(reviewCapacity(required.size,due.some(w=>state[w].nextDue<date)),due.length)&&
+    (!wrong.length||words.every(w=>required.has(w)||state[w]?.stage===0));
+  const covered=overdue.filter(w=>present.has(w)).length;
+  const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
+    :'清单异常，请暂勿使用。缺少 '+missing.length+' 个，重复 '+duplicates.length+' 个，提前或未知 '+early.length+' 个。';
+  return {ok,missing,duplicates,early,pending,wrong,note};
 }
 function autoChecks(ws){
   const pick=ws.slice(0,2); if(!pick.length)return ['本周先录入少一次错词；系统会按错误规律动出检验题。','不录入错误时，请周末从已掌握词随机抽10个，避免只记住近期词。'];
@@ -1124,22 +1139,24 @@ function planComposition(list){
   return result;
 }
 function compositionText(list){
-  const c=planComposition(list),parts=[];
-  if(c.newWords)parts.push('新词 '+c.newWords);
-  if(c.errors)parts.push('错词复习 '+c.errors);
-  if(c.unfamiliar)parts.push('未掌握 '+c.unfamiliar);
-  if(c.focus)parts.push('规律巩固 '+c.focus);
-  if(c.mastered)parts.push('已掌握抽查 '+c.mastered);
-  if(c.other)parts.push('常态巩固 '+c.other);
-  return parts.length?parts.join('＋'):'等待生成';
+  const counts=new Map();
+  for(const item of list){
+    const tag=item.tag||'';
+    const key=tag.includes('家长')?'家长新增':/新词|必默/.test(tag)?'新词':tag.includes('错词')?'错词复习':
+      tag.includes('积压')?'积压补习':tag.includes('已掌握')?'已掌握抽查':'近期复习';
+    counts.set(key,(counts.get(key)||0)+1);
+  }
+  return Array.from(counts,([k,n])=>k+' '+n).join(' · ')||'暂无安排';
 }
 function renderPasteList(){
   const box=$('pasteWordList');if(!box)return;
   const {target,list}=currentPlan(),words=pasteWords(list);
-  box.value=words.join('\n');$('pasteWordCount').textContent=`${dateLabel(target)} · 共 ${words.length} 个词（${compositionText(list)}；每行一个，可直接粘贴；与下方本次批改单完全一致）`;
+  const audit=reviewMode?null:planHealth(target,list);
+  box.value=audit&&!audit.ok?'':words.join('\n');$('pasteWordCount').textContent=`${dateLabel(target)} · 共 ${words.length} 个词（${compositionText(list)}；每行一个，可直接粘贴；与下方本次批改单完全一致）`;
+  if(audit&&list.length)$('pasteWordCount').textContent+=' '+audit.note;
   const nextBox=$('nextPasteWordList');if(!nextBox)return;
   const next=nextPlan(),nextWords=next.awaitingCorrection?[]:pasteWords(next.list);
-  nextBox.value=nextWords.join('\n');
+  nextBox.value=!next.awaitingCorrection&&!planHealth(next.target,next.list).ok?'':nextWords.join('\n');
   $('nextPasteWordCount').textContent=next.awaitingCorrection?'请先保存当天的批改结果；系统会依据错词和记忆曲线生成下一次清单。':`${dateLabel(next.target)} · 共 ${nextWords.length} 个词（${compositionText(next.list)}；每行一个，可直接粘贴）`;
   $('nextPasteBadge').textContent=next.awaitingCorrection?'待当天批改':`已生成 · ${nextWords.length} 词`;
 }
@@ -1187,14 +1204,12 @@ function render(){rebuildWordState();const {target,list}=currentPlan(),next=next
     skipNotice.textContent=skipDictation?`今天已安排“不默写”：无需出题、无需批改。下一次默写已生成在 ${dateLabel(next.target)}，共 ${next.list.length} 个词；点开下方“下一次待默写词”即可核对或复制。`:'';
   }
   const words=next.list.length?next.list:[];
-  const groups={newWords:0,errorWords:0,curveReview:0,frequentErrors:0,learnedReview:0,other:0};words.forEach(x=>{const tag=x.tag||'';if(tag.includes('新词'))groups.newWords++;else if(tag.includes('错词'))groups.errorWords++;else if(tag.includes('间隔复习'))groups.curveReview++;else if(tag.includes('高频'))groups.frequentErrors++;else if(tag.includes('已学'))groups.learnedReview++;else groups.other++;});
-  const reviewTotal=groups.errorWords+groups.curveReview+groups.frequentErrors+groups.learnedReview;
-  $('planSummary').textContent=next.awaitingCorrection?'等待今天批改后生成':(words.length?`本次构成：新词 ${groups.newWords} 个｜错词复习 ${groups.errorWords} 个｜间隔复习 ${groups.curveReview} 个`:'');
+  $('planSummary').textContent=next.awaitingCorrection?'等待今天批改后生成':compositionText(words);
   const state=data.wordState||rebuildWordState();
   const metas=allMetas();$('dictationList').innerHTML=words.map((x,i)=>{const progress=state[norm(x.word)],detail=itemFor(x.word,metas),ruleHint=phonicsRuleHint(x.word,detail.ipa,detail.phonics);const reason=(x.tag||'').includes('错词')?'因上次默写出错，需要优先复习':(x.tag||'').includes('新词')?'新学习的单词，首次进入默写':'按间隔复习曲线抽取';const status=progress?`${reason}｜已错 ${progress.errors} 次；下次复习 ${progress.nextDue}`:`${reason}｜首次出现或基础抽查`;return `<div class="word"><div class="word-title"><b>${i+1}.</b> <span class="phonics-word">${phonicsBreakdownHtml(x.word)}</span> <button type="button" class="speak-word" data-speak="${escapeHtml(x.word)}" aria-label="朗读 ${escapeHtml(x.word)}">🔊</button><button type="button" class="dictionary-detail-button" data-dictionary-detail="${escapeHtml(x.word)}">拼读练习</button><span class="tag">${escapeHtml(x.tag||'')}</span></div><small class="word-detail">${ipaStatusHtml(x.word,detail.ipa)} ｜ 中文：${escapeHtml(detail.gloss||'请按教材核对中文')}</small><small class="phonics-detail">规则提示：${escapeHtml(ruleHint)}</small><small class="word-status">${escapeHtml(status)}</small></div>`}).join('')||(next.awaitingCorrection?'<p>请先勾选今天写错的单词并点击“保存错词并生成明天复习”。保存后，系统才会根据今天的结果、历史错词和记忆曲线生成下一次清单。</p>':'<p>暂时没有需要默写的单词。</p>');
   primeFullIpas(words);primeMissingGlosses(words);
   const health=planHealth(next.target,words);
-  $('planNote').textContent=next.awaitingCorrection?'明天固定的 5 个新词可在上方“今天的新词”中预习；复习词必须等今天批改保存后才会定稿。':(!health.ok?`清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用此清单，并联系维护者。`:`按当前安排生成：新词 ${groups.newWords} 个；复习 ${reviewTotal} 个（错词 ${groups.errorWords}＋间隔 ${groups.curveReview}，上限 ${(words.length-reviewTotal||5)*5} 个）；本次共 ${words.length} 个。`);
+  $('planNote').textContent=next.awaitingCorrection?'保存批改后生成下一次默写。':'共 '+words.length+' 个。'+health.note;
   const detailedErrorHtml=renderLetterErrorAnalysis();
   $('weaknessContent').innerHTML=renderDailyParentFocus(ws)+(ws.length?`<details class="all-weakness"><summary>查看完整规则统计</summary>${ws.map(w=>`<div class="weak"><b>${w.name}<br><span class="score-bad">累错误 ${w.count} 次；近7次记录 ${w.recent} 次</span></b><span>${w.why}<br><small>建议检验：${w.test}</small></span></div>`).join('')}</details>`:'<p>还没有录入错词。录后会按字母组合、元音、音节、短语、词尾和不规则词形自动分析。</p>')+detailedErrorHtml;
 
@@ -1334,6 +1349,7 @@ function renderHistory(){
 }
 function saveRecord(){
   const {target:date,list:dictationItems}=currentPlan(),master=masterPlanFor(date),nextMaster=nextLearningPlanFor(plus(date,1));
+  if(!reviewMode&&!planHealth(date,dictationItems).ok){alert('清单检查未通过，已停止保存，请刷新后核对。');return;}
   // 新词以实际参与的默写清单为准：此前“已背未默”的新词也会在首次默写后进入曲线。
   const newItems=dictationItems.filter(item=>/新词|必默/.test(item.tag||'')),errorItems=parseEntries($('errorWords').value),nextNewItems=nextMaster?.words||[];
   const letterErrors=letterErrorsFromDom();
