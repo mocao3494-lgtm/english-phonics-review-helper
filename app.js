@@ -715,7 +715,7 @@ function stableShuffle(items,seedText){
   const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy;
 }
 function reviewCapacity(n,backlog){
-  return Math.min(Math.max(0,45-n),backlog?45:(n||5)*5);
+  return Math.min(Math.max(0,60-n),backlog?60:(n||5)*5);
 }
 function buildPlan(targetDate){
   if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
@@ -738,7 +738,7 @@ function buildPlan(targetDate){
   }
   take(v=>v.stage===0,limit,'错词复习');
   take(v=>v.stage<3&&v.nextDue===targetDate,20-review.length,'近期复习');
-  take(v=>v.nextDue<targetDate&&v.stage<3,15,'积压补习');
+  take(v=>v.nextDue<targetDate&&v.stage<3,30,'积压补习');
   take(v=>v.stage>=3,5,'已掌握抽查');
   take(()=>true,limit);
   return {list:[...fixed,...stableShuffle(review,targetDate)],due:{}};
@@ -1701,5 +1701,3 @@ $('studyDate').value=reviewMode&&queryDate?queryDate:realToday();
   renderCorrectionPicker();
   
 }
-
-
