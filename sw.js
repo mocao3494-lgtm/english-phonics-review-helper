@@ -1,4 +1,4 @@
-const CACHE='phonics-helper-v58';
+const CACHE='phonics-helper-v59';
 const APP_SHELL=[
   './',
   './index.html',
@@ -28,5 +28,3 @@ self.addEventListener('fetch',event=>{
   }
   event.respondWith(fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy)).catch(()=>{});}return response;}).catch(()=>caches.open(CACHE).then(c=>c.match(event.request,{ignoreSearch:true}))));
 });
-
-
