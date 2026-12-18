@@ -535,7 +535,7 @@ function allErrorCounts(){
   return c;
 }
 const CURVE=[1,3,7,14,30];
-function rebuildWordState(before){
+function rebuildWordState(before,onReview){
   const state=Object.create(null);
   [...data.records].sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{
     const errors=new Set((r.errors||[]).map(norm));
@@ -543,6 +543,7 @@ function rebuildWordState(before){
     const words=[...new Set([...reviewedWordsFromRecord(r),...errors])];
     words.forEach(w=>{
       const old=state[w]||{stage:0,errors:0,lastReviewed:''};
+      if(typeof onReview==='function'&&old.nextDue)onReview(w,old.nextDue,r.date,errors.has(w));
       if(errors.has(w)){state[w]={stage:0,errors:old.errors+1,lastReviewed:r.date,nextDue:plus(r.date,1)};}
       else {
         // 提前答对保留批改成绩，不改变间隔。答错始终从次日重练。
@@ -733,7 +734,20 @@ function renderCourseProgress(){
   const box=document.getElementById('courseProgress');
   if(!box)return;
   const day=realToday(),p=courseProgress(day);
-  const due=Object.values(rebuildWordState(plus(day,1))).filter(v=>v.nextDue<day).length;
+  const history=[];
+  const state=rebuildWordState(plus(day,1),(word,planned,actual,wrong)=>{
+    const lag=daysBetween(planned,actual);
+    history.push(word+' ｜ 应复习 '+planned+' ｜ 实际 '+actual+' ｜ '+(lag===0?'按期':lag>0?'晚 '+lag+' 天':'早 '+(-lag)+' 天')+(wrong?' · 写错':''));
+  });
+  const due=Object.values(state).filter(v=>v.nextDue<day).length;
+  const panel=document.getElementById('delayReport');
+  if(panel&&panel!==box){
+    const waiting=Object.keys(state).filter(w=>daysBetween(state[w].nextDue,day)>=7)
+      .sort((a,b)=>state[a].nextDue.localeCompare(state[b].nextDue));
+    document.getElementById('delayTitle').textContent='复习检查 · 已等 7 天及以上 '+waiting.length+' 个';
+    panel.textContent=(waiting.length?waiting.map(w=>w+' ｜ 到期 '+state[w].nextDue+' ｜ 已等 '+daysBetween(state[w].nextDue,day)+' 天').join('\n'):'没有等待满 7 天的词。')+
+      '\n\n已批改的复习记录（含课程重遇和家长加词）\n'+(history.reverse().join('\n')||'暂无复习记录');
+  }
   const recent=data.records.filter(r=>r.date<=day).sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
   const attempts=recent.reduce((n,r)=>n+reviewedWordsFromRecord(r).length,0);
   const rate=attempts?recent.reduce((n,r)=>n+(r.errors||[]).length,0)/attempts:null;
@@ -766,9 +780,7 @@ function buildPlan(targetDate){
     return v.nextDue<targetDate?'积压补习':'近期复习';
   }
   take(v=>v.stage===0,limit,'错词复习');
-  take(v=>v.stage<3&&v.nextDue===targetDate,20-review.length,'近期复习');
-  take(v=>v.nextDue<targetDate&&v.stage<3,30,'积压补习');
-  take(v=>v.stage>=3,5,'已掌握抽查');
+  take(v=>v.stage>=3&&v.nextDue===targetDate,6,'已掌握抽查');
   take(()=>true,limit);
   return {list:[...fixed,...stableShuffle(review,targetDate)],due:{}};
 }
@@ -927,13 +939,18 @@ function planHealth(date,list){
   const due=Object.keys(state).filter(w=>state[w].nextDue<=date&&!required.has(w));
   const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
   const wrong=pending.filter(w=>state[w].stage===0);
+  const displaced=wrong.length>0&&words.some(w=>!required.has(w)&&state[w]?.stage>0);
+  const waiting=pending.filter(w=>daysBetween(state[w].nextDue,date)>=7);
   const ok=!duplicates.length&&!missing.length&&!early.length&&
     words.length===required.size+Math.min(reviewCapacity(required.size,overdue.length,due.filter(w=>state[w].stage===0).length,date),due.length)&&
-    (!wrong.length||words.every(w=>required.has(w)||state[w]?.stage===0));
+    !displaced;
   const covered=overdue.filter(w=>present.has(w)).length;
   const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(extra?'另有 '+extra+' 个必默词顺延。':'')+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
     :'清单异常，请暂勿使用。缺少 '+missing.length+' 个，重复 '+duplicates.length+' 个，提前或未知 '+early.length+' 个。';
-  return {ok,missing,duplicates,early,pending,wrong,note:note+(deferredParents.length?'家长新增词中有 '+deferredParents.length+' 个待排。':'')};
+  return {ok,missing,duplicates,early,pending,wrong,waiting,displaced,
+    note:(displaced?'普通复习挤占了到期错词，请重新生成。':note)+
+      (waiting.length?'未排词中已等满 7 天的有 '+waiting.length+' 个。':'')+
+      (deferredParents.length?'家长新增词中有 '+deferredParents.length+' 个待排。':'')};
 }
 function autoChecks(ws){
   const pick=ws.slice(0,2); if(!pick.length)return ['本周先录入少一次错词；系统会按错误规律动出检验题。','不录入错误时，请周末从已掌握词随机抽10个，避免只记住近期词。'];
