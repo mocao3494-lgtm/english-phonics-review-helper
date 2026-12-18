@@ -760,6 +760,27 @@ function reviewCapacity(n,overdue,wrong,day){
   const goal=day&&courseProgress(day).consolidating?60:overdue>60?60:overdue>30?55:overdue>15?50:45;
   return Math.max(0,Math.min(DAILY_DICTATION_LIMIT-n,Math.max(goal-n,wrong)));
 }
+function courseFollowups(date,state,plans=allMasterPlans()){
+  const priority=new Set(),yesterday=plus(date,-1);
+  for(const p of plans){
+    if(p.date>=date)continue;
+    for(const item of p.words){
+      const w=norm(item.word||item),v=state[w];
+      if(!v||v.nextDue>date)continue;
+      if(p.date===yesterday||(v.stage===1&&v.lastReviewed===p.date))priority.add(w);
+    }
+  }
+  // 休息日顺延的课程词，按首次实际默写后的到期日安排。
+  for(const record of data.records){
+    if(record.date>=date)continue;
+    for(const item of record.dictationItems||[]){
+      if(!item?.tag?.includes('已学未默'))continue;
+      const w=norm(item.word),v=state[w];
+      if(v?.lastReviewed===record.date&&v.nextDue<=date)priority.add(w);
+    }
+  }
+  return priority;
+}
 function buildPlan(targetDate){
   if(!dayPreference(targetDate).dictate)return {list:[],due:{}};
   const state=rebuildWordState(targetDate),fixed=baseDictationItems(targetDate,[]).slice(0,DAILY_DICTATION_LIMIT);
@@ -770,7 +791,7 @@ function buildPlan(targetDate){
   function take(test,count,tag){
     for(const [word,v] of due){
       if(review.length>=limit||count<=0)break;
-      if(used.has(word)||!test(v))continue;
+      if(used.has(word)||!test(v,word))continue;
       used.add(word);review.push({word,tag:tag||category(v)});count--;
     }
   }
@@ -780,7 +801,15 @@ function buildPlan(targetDate){
     return v.nextDue<targetDate?'积压补习':'近期复习';
   }
   take(v=>v.stage===0,limit,'错词复习');
+  const priority=courseFollowups(targetDate,state);
+  if([...priority].filter(w=>!used.has(w)).length>limit-review.length){
+    const recent=new Set((masterPlanFor(plus(targetDate,-1))?.words||[]).map(x=>norm(x.word||x)));
+    take((v,w)=>recent.has(w),limit,'课程首次复习');
+  }
+  take((v,w)=>priority.has(w),limit,'课程首次复习');
   take(v=>v.stage>=3&&v.nextDue===targetDate,6,'已掌握抽查');
+  const score=v=>Date.parse(v.nextDue)-(v.stage<=2?86400000:0);
+  due.sort((a,b)=>score(a[1])-score(b[1]));
   take(()=>true,limit);
   return {list:[...fixed,...stableShuffle(review,targetDate)],due:{}};
 }
@@ -940,15 +969,26 @@ function planHealth(date,list){
   const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
   const wrong=pending.filter(w=>state[w].stage===0);
   const displaced=wrong.length>0&&words.some(w=>!required.has(w)&&state[w]?.stage>0);
+  const followups=courseFollowups(date,state,scheduled);
+  const deferred=[...followups].filter(w=>!present.has(w));
+  const recent=new Set((masterPlanFor(plus(date,-1))?.words||[]).map(key));
+  const yesterdayMissing=deferred.filter(w=>recent.has(w));
+  const bumped=deferred.length>0&&words.some(w=>!required.has(w)&&state[w]?.stage>0&&
+    (!followups.has(w)||(yesterdayMissing.length&&!recent.has(w))));
+  const original=data.records.find(r=>plus(r.date,1)===date)?.nextPlan;
+  const issued=bumped&&[original,data.printedPlans?.[date]].some(plan=>Array.isArray(plan)&&plan.length===words.length&&plan.every((x,i)=>norm(x.word||x)===words[i]));
+  const missed=bumped&&!issued;
   const waiting=pending.filter(w=>daysBetween(state[w].nextDue,date)>=7);
   const ok=!duplicates.length&&!missing.length&&!early.length&&
     words.length===required.size+Math.min(reviewCapacity(required.size,overdue.length,due.filter(w=>state[w].stage===0).length,date),due.length)&&
-    !displaced;
+    !displaced&&!missed;
   const covered=overdue.filter(w=>present.has(w)).length;
   const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(extra?'另有 '+extra+' 个必默词顺延。':'')+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
     :'清单异常，请暂勿使用。缺少 '+missing.length+' 个，重复 '+duplicates.length+' 个，提前或未知 '+early.length+' 个。';
-  return {ok,missing,duplicates,early,pending,wrong,waiting,displaced,
-    note:(displaced?'普通复习挤占了到期错词，请重新生成。':note)+
+  return {ok,missing,duplicates,early,pending,wrong,waiting,displaced,deferred,missed,
+    note:(displaced?'普通复习挤占了到期错词，请重新生成。':missed?'漏排到期课程词，请重新生成。':note)+
+      (deferred.length?(issued?'保留原单，':'')+'待补课程复习 '+deferred.length+' 个。'+
+        (yesterdayMissing.length?'其中昨天的词有 '+yesterdayMissing.join('、')+'。':''):followups.size?'到期课程复习已排齐。':'')+
       (waiting.length?'未排词中已等满 7 天的有 '+waiting.length+' 个。':'')+
       (deferredParents.length?'家长新增词中有 '+deferredParents.length+' 个待排。':'')};
 }
