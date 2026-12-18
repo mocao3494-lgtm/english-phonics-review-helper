@@ -112,6 +112,10 @@ function allMasterPlans(source=sourceMasterPlans()){
 }
 const masterPlanFor=date=>allMasterPlans().find(x=>x.date===date);
 const nextLearningPlanFor=date=>allMasterPlans().filter(x=>x.date>=date&&(x.words||[]).length).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
+function restWeek(date){
+  const monday=plus(date,-((new Date(date+'T12:00:00').getDay()+6)%7));
+  return Array.from({length:7},(_,i)=>plus(monday,i)).filter(d=>!dayPreference(d).dictate);
+}
 function renderDaySchedule(){
   const box=$('dayScheduleList');if(!box)return;
   const start=realToday(),rows=[];
@@ -119,10 +123,16 @@ function renderDaySchedule(){
     const date=plus(start,i),pref=dayPreference(date),plan=masterPlanFor(date),words=(plan?.words||[]).slice(0,5).map(x=>escapeHtml(x.word)).join('、');
     rows.push('<div class="day-schedule-row"><b>'+escapeHtml(dateLabel(date))+'</b><label><input type="checkbox" data-day-preference="'+date+'" data-day-field="learn" '+(pref.learn?'checked':'')+'> 背新词</label><label><input type="checkbox" data-day-preference="'+date+'" data-day-field="dictate" '+(pref.dictate?'checked':'')+'> 默写</label><small>'+(words?'课程：'+words:(pref.learn?'复习日':'暂停新词，后续顺延'))+'</small></div>');
   }
-  box.innerHTML=rows.join('');
+  box.innerHTML='<p>本周已休 '+restWeek(start).length+' 天 · 下周已休 '+restWeek(plus(start,7)).length+' 天（每周最多 3 天）</p>'+rows.join('');
 }
 function saveDayPreference(date,field,checked){
   if(date<realToday())return alert('已过去的日期不能改安排；如需补批改，请在批改区选择该日期。');
+  if(data.records.some(r=>!r.seed&&r.date===date)){
+    renderDaySchedule();return alert('当天已批改，保留原安排。');
+  }
+  if(field==='dictate'&&!checked&&dayPreference(date).dictate&&restWeek(date).length>=3){
+    renderDaySchedule();return alert('这周已选 3 天不默写。请先恢复其中一天，再调整日期。');
+  }
   const previous=dayPreference(date);data.dayPreferences[date]={...previous,[field]:checked};
   if(data.dayPreferences[date].learn&&data.dayPreferences[date].dictate)delete data.dayPreferences[date];
   invalidateUncorrectedPlansFrom(date);save();selectedDate=realToday();fill();
@@ -787,6 +797,37 @@ function protectionNotice(day,stats){
   return {level,urgent,text:level<5?'7 天保护正常 · 待排词最长已等 '+longest+' 天。':
     titles[level]+' · '+[...message,...tips].join('')};
 }
+// 只读估算已知任务。按近期错误率预留次日错词名额，不写入批改或打印清单。
+function weekRisk(day,stats){
+  const recent=data.records.filter(r=>!r.seed&&r.date<=day).slice(-7);
+  const rate=Math.min(1,recent.reduce((t,r)=>t+(r.errors||[]).length,0)/Math.max(1,recent.reduce((t,r)=>t+reviewedWordsFromRecord(r).length,0)));
+  const queue=Object.keys(stats.state).filter(w=>!stats.planned.has(w)).map(w=>stats.state[w]).sort((a,b)=>a.nextDue.localeCompare(b.nextDue));
+  const seen=new Set(stats.planned);
+  let worst=stats.longest,when='',restore='',wrong=stats.done?(recent.at(-1)?.errors||[]).length:Math.round(stats.planned.size*rate);
+  if(!stats.done&&!dayPreference(day).dictate)restore=day;
+  for(let i=1;i<=7;i++){
+    const d=plus(day,i);
+    if(!dayPreference(d).dictate){restore ||= d;}
+    else{
+      const fixed=baseDictationItems(d,[]).filter(x=>!seen.has(norm(x.word)));
+      fixed.forEach(x=>seen.add(norm(x.word)));
+      const due=queue.filter(x=>x.nextDue<=d);
+      const cap=reviewCapacity(fixed.length,due.filter(x=>x.nextDue<d).length,wrong+due.filter(x=>!x.stage).length,d);
+      let slots=Math.max(0,cap-wrong),used=0;
+      for(const x of [...due.filter(x=>!x.stage),...due.filter(x=>x.stage)]){
+        if(!slots--)break;
+        queue.splice(queue.indexOf(x),1);used++;
+      }
+      wrong=Math.round(Math.min(60,wrong+used+fixed.length)*rate);
+    }
+    if(queue.length){
+      const wait=daysBetween(queue[0].nextDue,d)+1;
+      if(wait>worst){worst=wait;when=d;}
+    }
+  }
+  const tip=restore&&(!when||restore<=when)?'建议优先恢复 '+restore.slice(5)+' 的默写。':'建议暂缓额外加词，保持正常默写。';
+  return {worst,text:'本周休息 '+restWeek(day).length+'/3 天 · '+(worst>10?'积压较多':worst>7?'注意积压':'按目前安排')+'，未来一周已知待排词预计最长等 '+worst+' 天。'+(worst>7?tip:'')+'（按近期错率估算，未计后续新增复习）'};
+}
 function renderCourseProgress(){
   const box=document.getElementById('courseProgress');
   if(!box)return;
@@ -802,6 +843,12 @@ function renderCourseProgress(){
   if(banner&&banner!==box){
     banner.textContent=notice.text;
     banner.dataset.level=String(notice.level);
+  }
+  const forecast=document.getElementById('weekForecast');
+  if(forecast&&forecast!==box){
+    const risk=weekRisk(day,stats);
+    forecast.textContent=risk.text;
+    forecast.style.color=risk.worst>10?'#992320':risk.worst>7?'#885100':'#145c50';
   }
   const counts=document.getElementById('reviewCounts');
   if(counts&&counts!==box){
@@ -875,15 +922,13 @@ function buildPlan(targetDate){
     return v.nextDue<targetDate?'积压补习':'近期复习';
   }
   take(v=>v.stage===0,limit,'错词复习');
-  const priority=courseFollowups(targetDate,state);
-  if([...priority].filter(w=>!used.has(w)).length>limit-review.length){
-    const recent=new Set((masterPlanFor(plus(targetDate,-1))?.words||[]).map(x=>norm(x.word||x)));
-    take((v,w)=>recent.has(w),limit,'课程首次复习');
-  }
-  take((v,w)=>priority.has(w),limit,'课程首次复习');
-  take(v=>daysBetween(v.nextDue,targetDate)>=6,limit);
-  take(v=>v.stage>=3&&v.nextDue===targetDate,6,'已掌握抽查');
   take(v=>daysBetween(v.nextDue,targetDate)>=5,limit);
+  const yesterdayWords=new Set((masterPlanFor(plus(targetDate,-1))?.words||[]).map(x=>norm(x.word||x)));
+  take((v,w)=>yesterdayWords.has(w),limit,'课程首次复习');
+  take(v=>daysBetween(v.nextDue,targetDate)>=4,limit);
+  const priority=courseFollowups(targetDate,state);
+  take((v,w)=>priority.has(w),limit,'课程首次复习');
+  take(v=>v.stage>=3&&v.nextDue===targetDate,6,'已掌握抽查');
   take(v=>v.stage===2&&v.nextDue===targetDate,10);
   const score=v=>Date.parse(v.nextDue)-(v.stage<=2?86400000:0);
   due.sort((a,b)=>score(a[1])-score(b[1]));
@@ -1054,7 +1099,7 @@ function planHealth(date,list){
     (!followups.has(w)||(yesterdayMissing.length&&!recent.has(w))));
   const original=data.records.find(r=>plus(r.date,1)===date)?.nextPlan;
   const issued=bumped&&[original,data.printedPlans?.[date]].some(plan=>Array.isArray(plan)&&plan.length===words.length&&plan.every((x,i)=>norm(x.word||x)===words[i]));
-  const missed=bumped&&!issued;
+  const missed=bumped&&!issued&&buildPlan(date).list.some(x=>!present.has(norm(x.word||x)));
   const waiting=pending.filter(w=>daysBetween(state[w].nextDue,date)>=7);
   const ok=!duplicates.length&&!missing.length&&!early.length&&
     words.length===required.size+Math.min(reviewCapacity(required.size,overdue.length,due.filter(w=>state[w].stage===0).length,date),due.length)&&
