@@ -97,14 +97,16 @@ function shiftedMasterPlans(){
   });
 }
 const sourceMasterPlans=()=>[...(data.curriculumPlan||[]),...shiftedMasterPlans()].sort((a,b)=>a.date.localeCompare(b.date));
-function allMasterPlans(){
+function allMasterPlans(source=sourceMasterPlans()){
   const result=[];let lastFuture='';
-  sourceMasterPlans().forEach(plan=>{
+  source.forEach(plan=>{
+    for(let i=0;i<(plan.words||[]).length;i+=5){
     let effective=plan.date;
     if(lastFuture&&effective<=lastFuture)effective=plus(lastFuture,1);
     while(!dayPreference(effective).learn)effective=plus(effective,1);
     lastFuture=effective;
-    result.push({...plan,date:effective,originalDate:plan.originalDate||plan.date});
+    result.push({...plan,words:plan.words.slice(i,i+5),date:effective,originalDate:plan.originalDate||plan.date});
+    }
   });
   return result.sort((a,b)=>a.date.localeCompare(b.date));
 }
@@ -591,6 +593,10 @@ function scheduledNewItemsForDictation(date){
       if(plan.date===date||!alreadyDictated(norm(word.word||word),plan.date,date))
         push(word,plan.date===date?'今日新词·必默':'已学未默新词·必默');
     }));
+  if(items.length>DAILY_DICTATION_LIMIT){
+    const current=new Set((masterPlanFor(date)?.words||[]).map(x=>norm(x.word||x)));
+    items.sort((a,b)=>Number(current.has(b.word))-Number(current.has(a.word)));
+  }
   return items;
 }
 function baseDictationItems(date,items){
@@ -877,6 +883,14 @@ function planHealth(date,list){
   const duplicates=words.filter((w,i)=>words.indexOf(w)!==i);
   if(!dayPreference(date).dictate&&!list.length)return {ok:true,missing:[],duplicates,note:"不默写"};
   if(storedPlanFor(date))return {ok:!duplicates.length,missing:[],duplicates,note:'历史批改，保留原单'};
+  const source=sourceMasterPlans(),scheduled=allMasterPlans(source);
+  const key=x=>norm(x.word||x);
+  const expected=source.flatMap(p=>(p.words||[]).map(key));
+  const actual=scheduled.flatMap(p=>p.words.map(key));
+  if(expected.length!==actual.length||expected.some((w,i)=>w!==actual[i])||scheduled.some(p=>p.words.length>5))
+    return {ok:false,missing:[],duplicates,early:[],note:'课程排期有漏词或顺序异常，请核对课程。'};
+  const absent=(scheduled.find(p=>p.date===date)?.words||[]).map(key).filter(w=>!present.has(w));
+  if(absent.length)return {ok:false,missing:absent,duplicates,early:[],note:'缺少当天新词 '+absent.join('、')+'，请重新生成。'};
   const mandatory=baseDictationItems(date,[]);
   const required=new Set(mandatory.slice(0,DAILY_DICTATION_LIMIT).map(x=>norm(x.word)));
   const extra=Math.max(0,mandatory.length-DAILY_DICTATION_LIMIT);
@@ -1701,8 +1715,11 @@ function parseCourseUpload(text){
   return plans;
 }
 function showCourseImportPreview(plans){
+  const incoming=new Set(plans.map(p=>p.date));
+  const combined=[...plans.map(p=>({...p,incoming:true})),...(data.curriculumPlan||[]).filter(p=>!incoming.has(p.date)),...shiftedMasterPlans()];
+  const preview=allMasterPlans(combined.sort((a,b)=>a.date.localeCompare(b.date))).filter(p=>p.incoming);
   pendingCourseImport=plans;const box=$('coursePlanManager'),existing=new Set((data.curriculumPlan||[]).map(day=>day.date));
-  box.innerHTML='<div class="course-import-preview"><h3>上传前预览</h3><p>将导入 '+plans.length+' 天课程；<b>同日期会更新，其他已上传日期会保留。</b></p>'+plans.map(day=>'<p><b>'+escapeHtml(dateLabel(day.date))+'</b> · '+(existing.has(day.date)?'更新':'新增')+'：'+day.words.map(word=>escapeHtml(typeof word==='string'?word:word.word)).join('、')+'</p>').join('')+'<div class="actions"><button type="button" class="secondary" id="confirmCourseImport">确认导入</button><button type="button" class="secondary" id="cancelCourseImport">取消</button></div></div>';
+  box.innerHTML='<div class="course-import-preview"><h3>上传前预览</h3><p>按每天最多 5 个词，预计安排 '+preview.length+' 天；<b>同日期会更新，其他已上传日期会保留。</b></p>'+preview.map(day=>'<p><b>'+escapeHtml(dateLabel(day.date))+'</b> · '+(existing.has(day.originalDate)?'更新':'新增')+'：'+day.words.map(word=>escapeHtml(typeof word==='string'?word:word.word)).join('、')+'</p>').join('')+'<div class="actions"><button type="button" class="secondary" id="confirmCourseImport">确认导入</button><button type="button" class="secondary" id="cancelCourseImport">取消</button></div></div>';
   $('confirmCourseImport').onclick=commitCourseImport;$('cancelCourseImport').onclick=()=>{pendingCourseImport=null;renderCurriculumManager();};
 }
 async function commitCourseImport(){
