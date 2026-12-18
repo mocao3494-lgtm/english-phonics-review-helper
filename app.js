@@ -730,20 +730,43 @@ function courseProgress(day){
   const count=remaining.reduce((n,p)=>n+p.words.length,0);
   return {count,last,consolidating:!count};
 }
+function reviewTotals(day){
+  const state=rebuildWordState(day);
+  const record=data.records.find(r=>r.date===day);
+  const planned=new Set(record?[...reviewedWordsFromRecord(record),...(record.errors||[]).map(norm)]:pasteWords(planForDate(day)));
+  const fixed=new Set(baseDictationItems(day,[]).slice(0,DAILY_DICTATION_LIMIT).map(x=>norm(x.word)));
+  const due=Object.keys(state).filter(w=>state[w].nextDue<=day&&!(planned.has(w)&&fixed.has(w)));
+  const fresh=due.filter(w=>state[w].nextDue===day);
+  const waiting=due.filter(w=>!planned.has(w)).sort((a,b)=>state[a].nextDue.localeCompare(state[b].nextDue));
+  return {total:due.length,fresh:fresh.length,onTime:fresh.filter(w=>planned.has(w)).length,
+    arranged:due.length-waiting.length,waiting,longest:waiting.length?daysBetween(state[waiting[0]].nextDue,day):0,
+    late:waiting.filter(w=>daysBetween(state[w].nextDue,day)>=7)};
+}
 function renderCourseProgress(){
   const box=document.getElementById('courseProgress');
   if(!box)return;
   const day=realToday(),p=courseProgress(day);
   const history=[];
-  const state=rebuildWordState(plus(day,1),(word,planned,actual,wrong)=>{
+  rebuildWordState(plus(day,1),(word,planned,actual,wrong)=>{
     const lag=daysBetween(planned,actual);
     history.push(word+' ｜ 应复习 '+planned+' ｜ 实际 '+actual+' ｜ '+(lag===0?'按期':lag>0?'晚 '+lag+' 天':'早 '+(-lag)+' 天')+(wrong?' · 写错':''));
   });
-  const due=Object.values(state).filter(v=>v.nextDue<day).length;
+  const stats=reviewTotals(day);
+  const counts=document.getElementById('reviewCounts');
+  if(counts&&counts!==box){
+    const values=[
+      [stats.fresh,'另有 '+(stats.total-stats.fresh)+' 个往日到期'],
+      [stats.arranged,'其中今日到期 '+stats.onTime+' 个'],
+      [stats.waiting.length,stats.waiting.length?'最长已等 '+stats.longest+' 天':'暂无待排词']
+    ];
+    values.forEach(([count,hint],i)=>{
+      counts.children[i].querySelector('strong').textContent=count+' 个';
+      counts.children[i].querySelector('small').textContent=hint;
+    });
+  }
   const panel=document.getElementById('delayReport');
   if(panel&&panel!==box){
-    const waiting=Object.keys(state).filter(w=>daysBetween(state[w].nextDue,day)>=7)
-      .sort((a,b)=>state[a].nextDue.localeCompare(state[b].nextDue));
+    const waiting=stats.late,state=rebuildWordState(day);
     document.getElementById('delayTitle').textContent='复习检查 · 已等 7 天及以上 '+waiting.length+' 个';
     panel.textContent=(waiting.length?waiting.map(w=>w+' ｜ 到期 '+state[w].nextDue+' ｜ 已等 '+daysBetween(state[w].nextDue,day)+' 天').join('\n'):'没有等待满 7 天的词。')+
       '\n\n已批改的复习记录（含课程重遇和家长加词）\n'+(history.reverse().join('\n')||'暂无复习记录');
@@ -751,9 +774,9 @@ function renderCourseProgress(){
   const recent=data.records.filter(r=>r.date<=day).sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
   const attempts=recent.reduce((n,r)=>n+reviewedWordsFromRecord(r).length,0);
   const rate=attempts?recent.reduce((n,r)=>n+(r.errors||[]).length,0)/attempts:null;
-  const ready=recent.length===7&&rate!=null&&rate<=0.20&&due===0;
+  const ready=recent.length===7&&rate!=null&&rate<=0.20&&!stats.waiting.length&&recent.some(r=>r.date===day);
   const tip=p.consolidating?(ready?'近期错词不超过两成，可考虑续课':'继续巩固，暂不必上传新课'):'预计 '+plus(p.last,1)+' 起集中巩固';
-  box.textContent=(p.consolidating?'集中巩固期':'新词学习期')+' ｜ 剩余新词 '+p.count+' 个 ｜ 逾期待复习 '+due+' 个 ｜ '+tip;
+  box.textContent=(p.consolidating?'集中巩固期':'新词学习期')+' ｜ 剩余新词 '+p.count+' 个 ｜ '+tip;
 }
 
 function reviewCapacity(n,overdue,wrong,day){
@@ -808,6 +831,8 @@ function buildPlan(targetDate){
   }
   take((v,w)=>priority.has(w),limit,'课程首次复习');
   take(v=>v.stage>=3&&v.nextDue===targetDate,6,'已掌握抽查');
+  take(v=>daysBetween(v.nextDue,targetDate)>=5,limit);
+  take(v=>v.stage===2&&v.nextDue===targetDate,10);
   const score=v=>Date.parse(v.nextDue)-(v.stage<=2?86400000:0);
   due.sort((a,b)=>score(a[1])-score(b[1]));
   take(()=>true,limit);
