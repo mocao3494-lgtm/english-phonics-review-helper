@@ -506,7 +506,7 @@ function customPendingWords(targetDate){
   return (data.customWords||[]).filter(item=>{
     const word=norm(item?.word||''),start=item?.addedDate;
     return word&&start&&start<=targetDate&&!alreadyDictated(word,start,targetDate);
-  });
+  }).sort((a,b)=>a.addedDate.localeCompare(b.addedDate));
 }
 function activeCustomWords(targetDate){
   const seen=new Set();
@@ -536,12 +536,7 @@ function allErrorCounts(){
 }
 const CURVE=[1,3,7,14,30];
 function rebuildWordState(before){
-  const deferred=new Map();
-  for(const p of allMasterPlans()){
-    if(dayPreference(p.date).learn&&!dayPreference(p.date).dictate)
-      for(const x of p.words||[])deferred.set(norm(x.word||x),p.date);
-  }
-  const state={};
+  const state=Object.create(null);
   [...data.records].sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{
     const errors=new Set((r.errors||[]).map(norm));
     if(before&&r.date>=before)return;
@@ -550,8 +545,8 @@ function rebuildWordState(before){
       const old=state[w]||{stage:0,errors:0,lastReviewed:''};
       if(errors.has(w)){state[w]={stage:0,errors:old.errors+1,lastReviewed:r.date,nextDue:plus(r.date,1)};}
       else {
-        // Repeated early passes on carried lessons cannot count as spaced reviews.
-        if(deferred.has(w)&&old.lastReviewed>=deferred.get(w)&&r.date<old.nextDue)return;
+        // 提前答对保留批改成绩，不改变间隔。答错始终从次日重练。
+        if(old.nextDue && r.date<old.nextDue)return;
         const stage=Math.min(old.stage+1,CURVE.length);state[w]={stage,errors:old.errors,lastReviewed:r.date,nextDue:plus(r.date,CURVE[stage-1])};}
     });
   });
@@ -870,13 +865,40 @@ function planForDate(date){
   if(actual)return actual;
   if(!dayPreference(date).dictate)return [];
   const fresh=buildPlan(date).list;
-  const saved=data.printedPlans?.[date]?.length?data.printedPlans[date]:data.records.find(r=>plus(r.date,1)===date)?.nextPlan;
-  if(saved?.length===fresh.length){
+  const previous=data.records.find(r=>plus(r.date,1)===date)?.nextPlan;
+  for(const saved of [data.printedPlans?.[date],previous]){
+    if(!saved?.length||saved.length!==fresh.length)continue;
     const byWord=new Map(fresh.map(item=>[norm(item.word),item]));
     const ordered=cloneItems(saved).map(item=>byWord.get(norm(item.word||'')));
     if(ordered.every(Boolean)&&new Set(ordered).size===fresh.length)return ordered;
+    // 已发出的清单只在仍满足必默、错词优先和间隔检查时保留。
+    if(planHealth(date,saved).ok)return cloneItems(saved);
   }
   return fresh;
+}
+function verifyIntervals(date,state){
+  // 按词独立回放批改，直接用日期差核对有效轮次和到期日。
+  const history=new Map(),days=[1,1,3,7,14,30];
+  for(const r of data.records){
+    if(r.date>=date)continue;
+    const wrong=new Set((r.errors||[]).map(norm));
+    for(const w of new Set([...reviewedWordsFromRecord(r),...wrong])){
+      if(!history.has(w))history.set(w,[]);
+      history.get(w).push([Date.parse(r.date),wrong.has(w)]);
+    }
+  }
+  if(history.size!==Object.keys(state).length)return false;
+  for(const [word,events] of history){
+    let due=-Infinity,round=0;
+    for(const [time,error] of events.sort((a,b)=>a[0]-b[0])){
+      if(error)round=0;
+      else if(time>=due)round=Math.min(5,round+1);
+      else continue;
+      due=time+days[round]*86400000;
+    }
+    if(state[word]?.stage!==round||Date.parse(state[word].nextDue)!==due)return false;
+  }
+  return true;
 }
 function planHealth(date,list){
   const words=list.map(x=>norm(typeof x==='string'?x:x.word)),present=new Set(words);
@@ -896,6 +918,11 @@ function planHealth(date,list){
   const extra=Math.max(0,mandatory.length-DAILY_DICTATION_LIMIT);
   const missing=[...required].filter(w=>!present.has(w));
   const state=rebuildWordState(date);
+  if(!verifyIntervals(date,state))return {ok:false,missing,duplicates,early:[],note:'复习轮次或到期日与批改记录不符，请暂停使用这份清单。'};
+  const parents=new Set(customPendingWords(date).map(x=>norm(x.word)));
+  const deferredParents=[...parents].filter(w=>!present.has(w));
+  if(deferredParents.some(w=>!mandatory.some(x=>norm(x.word)===w)||required.has(w))||words.length>60)
+    return {ok:false,missing:deferredParents,duplicates,early:[],note:'家长新增词遗漏或清单超过 60 个，请重新生成。'};
   const early=words.filter(w=>!required.has(w)&&(!state[w]||state[w].nextDue>date));
   const due=Object.keys(state).filter(w=>state[w].nextDue<=date&&!required.has(w));
   const pending=due.filter(w=>!present.has(w)),overdue=due.filter(w=>state[w].nextDue<date);
@@ -906,7 +933,7 @@ function planHealth(date,list){
   const covered=overdue.filter(w=>present.has(w)).length;
   const note=ok?'检查通过 · 无重复、无提前复习。逾期 '+overdue.length+' 个，本次安排 '+covered+' 个。到期未排 '+pending.length+' 个，继续顺延。'+(extra?'另有 '+extra+' 个必默词顺延。':'')+(wrong.length?'其中错词 '+wrong.length+' 个优先顺延。':'')
     :'清单异常，请暂勿使用。缺少 '+missing.length+' 个，重复 '+duplicates.length+' 个，提前或未知 '+early.length+' 个。';
-  return {ok,missing,duplicates,early,pending,wrong,note};
+  return {ok,missing,duplicates,early,pending,wrong,note:note+(deferredParents.length?'家长新增词中有 '+deferredParents.length+' 个待排。':'')};
 }
 function autoChecks(ws){
   const pick=ws.slice(0,2); if(!pick.length)return ['本周先录入少一次错词；系统会按错误规律动出检验题。','不录入错误时，请周末从已掌握词随机抽10个，避免只记住近期词。'];
@@ -1504,8 +1531,12 @@ async function addCustomWords(){
       }else data.customWords.push(enriched);
       syncParentAddedLedger(enriched.word,effectiveDate);
     }
-    // 保留已经形成的默写清单；新增词由 mergeDailyNewWords 追加，不挤掉旧复习词。
-    save();$('customWords').value='';$('customStatus').textContent=`已加入 ${entries.length} 个词，并已追加到 ${effectiveDate} 的默写清单，不替换原有复习词。`;render();
+    invalidateUncorrectedPlansFrom(affectedFrom);
+    save();$('customWords').value='';render();
+    const requested=new Set(entries.map(e=>norm(e.word)));
+    const included=new Set(pasteWords(planForDate(effectiveDate)));
+    const pending=[...requested].filter(w=>!included.has(w)).length;
+    $('customStatus').textContent=`已保存 ${requested.size} 个词。${effectiveDate} 清单含 ${requested.size-pending} 个，另有 ${pending} 个顺延。每天最多 60 个，同词只默一次。`;
   }finally{button.disabled=false;button.textContent='加入并自动补全';}
 }
 function renderCustomWordsManager(){
@@ -1514,7 +1545,8 @@ function renderCustomWordsManager(){
 }
 function saveCustomWordDate(index){
   const word=data.customWords?.[index],date=$('[data-custom-date="'+index+'"]')?.value;if(!word||!date)return;
-  word.addedDate=date;syncParentAddedLedger(word.word,date);save();fill();showSaveToast('已更新新增词日期；每日基础数量会从该日期起同步调整。');
+  invalidateUncorrectedPlansFrom(word.addedDate<date?word.addedDate:date);
+  word.addedDate=date;syncParentAddedLedger(word.word,date);save();fill();showSaveToast('已更新新增词日期，超过 60 个的部分自动顺延。');
 }
 function publicPageUrl(date,items=[]){
   const packed=(items||[]).map(x=>norm(typeof x==='string'?x:x.word)).filter(Boolean).join('|');
