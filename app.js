@@ -646,7 +646,7 @@ function dictationItemsFor(date){
 function seedKnownErrors(){
   data.records=Array.isArray(data.records)?data.records:[];
   data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'&&!Array.isArray(data.printedPlans)?data.printedPlans:{};
-  // 历史修只迁移一次；清空或导入备份后不重新塞入旧学习记录。
+  // 历史记录只迁移一次；清空或导入备份后不重新塞入旧学习记录。
   const HISTORICAL_SEED_VERSION='2026-11-15-sheet-v7';
   if(data.historicalSeedVersion===HISTORICAL_SEED_VERSION)return;
   // 早期测试曾把 11 月 4/5 日的示例计划保存手机浏览器。
@@ -1901,7 +1901,7 @@ $('selectAllErrors').onclick=()=>{document.querySelectorAll('#correctionWords [d
 $('clearAllErrors').onclick=()=>{document.querySelectorAll('#correctionWords [data-letter-all]').forEach(button=>{setWordLetterSelection(button.dataset.letterAll,[]);updateWordErrorState(button.dataset.letterAll,currentPlan().target,data.records.find(r=>r.date===currentPlan().target));});syncCheckedErrors();};
 $('exportWeeklyReport').onclick=()=>{const weekly=weeklyReport();downloadDoc(`英语拼读周报_${iso(new Date())}.doc`,worksheetHtml('英语读周报',weekly.html));};
 $('exportErrorReport').onclick=exportErrorReport;
-$('exportData').onclick=()=>{data.lastBackupAt=new Date().toISOString();save();const backup={...data,backupVersion:3,appName:'英语拼每日打印助手',exportedAt:data.lastBackupAt};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));a.download=`英语拼读巩固备份_${childName()||'未命名'}_${iso(today)}.json`;a.click();URL.revokeObjectURL(a.href)};
+$('exportData').onclick=()=>{data.lastBackupAt=new Date().toISOString();save();const backup={...data,backupVersion:3,appName:'英语拼读复习助手',exportedAt:data.lastBackupAt};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));a.download=`英语拼读巩固备份_${childName()||'未命名'}_${iso(today)}.json`;a.click();URL.revokeObjectURL(a.href)};
 async function enrichCurriculumPlans(plans){
   const result=[];for(const day of plans){const words=[];for(const raw of day.words||[]){const entry=typeof raw==='string'?{word:raw}:raw;const enriched=await enrichCustomEntry({word:entry.word,gloss:entry.gloss||entry.cn||'',ipa:entry.ipa||''});words.push({...entry,word:enriched.word,cn:entry.cn||entry.gloss||enriched.gloss,gloss:entry.gloss||entry.cn||enriched.gloss,ipa:entry.ipa||enriched.ipa,source:'parent'});}result.push({...day,words,source:'parent'});}return result;
 }
@@ -1939,7 +1939,7 @@ async function commitCourseImport(){
   catch(err){alert('课程计划导入失败：'+(err.message||'格式不正确'));button.disabled=false;button.textContent='确认导入';}
 }
 $('importPlan').onchange=e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{showCourseImportPreview(parseCourseUpload(String(reader.result||'')));}catch(err){alert('课程计划导入失败：'+(err.message||'格式不正确'));}finally{e.target.value='';}};reader.readAsText(file)};
-$('importData').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const imported=normalizeBackup(JSON.parse(r.result));data=imported;save();selectedDate=realToday();fill();alert(`导入成：已恢复 ${data.records.length} 天学记录。`);}catch(err){alert(`导入失败${err.message||'备份文件格式不正确'}。原有数据未修改。`);}finally{e.target.value='';}};r.readAsText(f)};
+$('importData').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const imported=normalizeBackup(JSON.parse(r.result));data=imported;save();selectedDate=realToday();fill();alert(`导入成功：已恢复 ${data.records.length} 天学习记录。`);}catch(err){alert(`导入失败${err.message||'备份文件格式不正确'}。原有数据未修改。`);}finally{e.target.value='';}};r.readAsText(f)};
 $('resetData').onclick=()=>{if(confirm('确定清空本手机的全部记录吗？此操作不能恢复；如有需要请先导出备份。')){data={records:[],tests:{},customWords:[],printedPlans:{},wordState:{},historicalSeedVersion:'2026-11-11-real-sheet-v5',correctionSyncVersion:CORRECTION_SYNC_VERSION};save();selectedDate=realToday();fill();alert('本机学习记录已清空。');}};
 $('refreshApp').onclick=()=>location.reload();
 let advancedShown=false;let simpleMode=localStorage.getItem('phonics-simple-mode')!=='0';document.body.classList.toggle('simple-mode',simpleMode);$('simpleMode').textContent=simpleMode?'退出今日简洁模式':'切换为今日简洁模式';$('simpleMode').onclick=()=>{simpleMode=!simpleMode;localStorage.setItem('phonics-simple-mode',simpleMode?'1':'0');document.body.classList.toggle('simple-mode',simpleMode);$('simpleMode').textContent=simpleMode?'退出今日简洁模式':'切换为今日简洁模式';};
