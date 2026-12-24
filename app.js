@@ -1060,10 +1060,12 @@ function verifyIntervals(date,state){
   for(const [word,events] of history){
     let due=-Infinity,round=0;
     for(const [time,error] of events.sort((a,b)=>a[0]-b[0])){
-      if(error)round=0;
-      else if(time>=due)round=Math.min(5,round+1);
+      if(error){round=Math.max(0,round-2);due=time+86400000;}
+      else if(time>=due){
+        if(round>=5){due=time+90*86400000;}
+        else{round=Math.min(5,round+1);due=time+days[round]*86400000;}
+      }
       else continue;
-      due=time+days[round]*86400000;
     }
     if(state[word]?.stage!==round||Date.parse(state[word].nextDue)!==due)return false;
   }
