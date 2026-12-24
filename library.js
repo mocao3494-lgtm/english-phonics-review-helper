@@ -267,7 +267,7 @@ document.addEventListener('close',stopReading,true)
 
 window.kidBrief=brief;window.kidCue=focusLine;
 const {phones,examples}=window.kidData
-const ipaMap={aa:'ɑ',ae:'æ',ah:'ʌ',ax:'ə',ao:'ɔː',aw:'aʊ',ay:'aɪ',ch:'tʃ',dh:'ð',eh:'e',er:'ə',ey:'eɪ',ih:'ɪ',iy:'iː',jh:'dʒ',ng:'ŋ',ow:'əʊ',oy:'ɔɪ',sh:'ʃ',th:'θ',uh:'ʊ',uw:'uː',zh:'ʒ',g:'ɡ',y:'j'}
+const ipaMap={aa:'ɑ',ae:'æ',ah:'ʌ',ax:'ə',ao:'ɔː',aw:'aʊ',ay:'aɪ',ch:'tʃ',dh:'ð',eh:'e',er:'ə(r)',ey:'eɪ',ih:'ɪ',iy:'iː',jh:'dʒ',ng:'ŋ',ow:'əʊ',oy:'ɔɪ',sh:'ʃ',th:'θ',uh:'ʊ',uw:'uː',zh:'ʒ',g:'ɡ',y:'j'}
 const cues={
   clown:'cl 连读 /kl/，ow 读 /aʊ/，最后用鼻音 /n/ 收尾。',
   energy:'分三拍读 en · er · gy，重音在第一拍。这里的 g 读 /dʒ/。',
