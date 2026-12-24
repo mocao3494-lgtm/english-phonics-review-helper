@@ -554,10 +554,16 @@ function rebuildWordState(before,onReview){
     words.forEach(w=>{
       const old=state[w]||{stage:0,errors:0,lastReviewed:''};
       if(typeof onReview==='function'&&old.nextDue)onReview(w,old.nextDue,r.date,errors.has(w));
-      if(errors.has(w)){state[w]={stage:0,errors:old.errors+1,lastReviewed:r.date,nextDue:plus(r.date,1)};}
+      if(errors.has(w)){
+        // 答错降两级不归零：保留已形成的记忆，次日重练后快速爬回原间隔。
+        const stage=Math.max(0,(old.stage||0)-2);
+        state[w]={stage,errors:old.errors+1,lastReviewed:r.date,nextDue:plus(r.date,1),graduated:false};}
       else {
-        // 提前答对保留批改成绩，不改变间隔。答错始终从次日重练。
+        // 提前答对保留批改成绩，不改变间隔。
         if(old.nextDue && r.date<old.nextDue)return;
+        if((old.stage||0)>=CURVE.length){
+          // 已在30天间隔答对：毕业，移出常规复习，90天后抽查一次。
+          state[w]={stage:CURVE.length,errors:old.errors,lastReviewed:r.date,nextDue:plus(r.date,90),graduated:true};return;}
         const stage=Math.min(old.stage+1,CURVE.length);state[w]={stage,errors:old.errors,lastReviewed:r.date,nextDue:plus(r.date,CURVE[stage-1])};}
     });
   });
@@ -1429,7 +1435,31 @@ async function copyNextPasteWords(){
   save();
   return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词；明天批改会保持完全相同的顺序。');
 }
-function render(){rebuildWordState();renderCourseProgress();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
+
+// 错因分析：按字母组合统计历史错误，指出最弱组合并给出同规则练习词。
+function renderWeakCombos(){
+  const box=document.getElementById('weakCombos');if(!box)return;
+  const counts={};
+  (data.records||[]).forEach(r=>Object.entries(r.letterErrors||{}).forEach(([word,indices])=>{
+    (indices||[]).forEach(i=>{if(i<0)return;const pair=String(word).slice(Math.max(0,i-1),i+2).replace(/[^a-z]/gi,'');if(pair.length>=2)counts[pair.toLowerCase()]=(counts[pair.toLowerCase()]||0)+1;});
+  }));
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  if(!top.length){box.innerHTML='';return;}
+  box.innerHTML='<h3>本周最弱字母组合</h3><p class="help">'+top.map(([pair,n])=>'<b>'+escapeHtml(pair)+'</b> 错 '+n+' 次').join('；')+'。建议每天挑一个组合，用规则卡读例词，再听写2个没背过的同组合词做迁移检验。</p>';
+}
+// 订正闭环：保存批改后当场订正错词（朗读→拼读→遮写确认）。
+function showCorrectionLoop(errors){
+  const box=document.getElementById('correctionLoop');if(!box)return;
+  if(!errors.length){box.hidden=true;box.innerHTML='';return;}
+  box.hidden=false;
+  box.innerHTML='<h3>当场订正（趁热打铁）</h3><p class="help">逐词：点喇叭听发音 → 按拼读拆分读一遍 → 遮住重写一遍 → 勾选完成。全部订正完再结束今天。</p>'+
+    errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
+    '<p class="help" id="loopProgress"></p>';
+  const update=()=>{const all=box.querySelectorAll('.loop-done'),done=[...all].filter(x=>x.checked).length;const p=document.getElementById('loopProgress');if(p)p.textContent=done===all.length?'全部订正完成，今天辛苦了！':'已订正 '+done+' / '+all.length;};
+  box.querySelectorAll('.loop-done').forEach(x=>x.onchange=update);update();
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function render(){rebuildWordState();renderWeakCombos();renderCourseProgress();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
   renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderStudyShiftHint();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
   if(last||Object.values(data.tests||{}).some(x=>x!=='')){['analysis','checkPlan','weekend','history','progress','weekReport'].forEach(id=>$(id).classList.remove('hidden'));}
@@ -1616,7 +1646,7 @@ function saveRecord(){
   data.records.push(record);data.records.sort((a,b)=>a.date.localeCompare(b.date));invalidateUncorrectedFuturePlans(date);rebuildWordState();
   // 保存下一次清单；明天录入批改结果后，系统就知道哪些词实际参与过默写。
   record.nextPlan=planForDate(plus(date,1));
-  clearDraft();save();render();const next=nextPlan(),health=planHealth(next.target,next.list);if(!health.ok){alert(`已保存今天的错词，但下一次清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用该清单。`);return;}const nextCard=$('nextPasteCard');if(nextCard){nextCard.open=true;setTimeout(()=>nextCard.scrollIntoView({behavior:'smooth',block:'center'}),80);}const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;showActionToast(`已保存 ${date}：错词 ${errors.length} 个；已生成 ${next.target} 的 ${next.list.length} 个待默写单词，现在可直接复制。`,backupDue?'导出备份':'',backupDue?()=>$('exportData').click():undefined);
+  clearDraft();save();render();const next=nextPlan(),health=planHealth(next.target,next.list);if(!health.ok){alert(`已保存今天的错词，但下一次清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用该清单。`);return;}const nextCard=$('nextPasteCard');if(nextCard){nextCard.open=true;setTimeout(()=>nextCard.scrollIntoView({behavior:'smooth',block:'center'}),80);}const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;showCorrectionLoop(errors);showActionToast(`已保存 ${date}：错词 ${errors.length} 个；已生成 ${next.target} 的 ${next.list.length} 个待默写单词，现在可直接复制。`,backupDue?'导出备份':'',backupDue?()=>$('exportData').click():undefined);
 }
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
