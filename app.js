@@ -1472,7 +1472,7 @@ function render(){rebuildWordState();renderWeakCombos();renderCourseProgress();c
   ['correctionBox','saveAndPlan'].forEach(id=>$(id)?.classList.toggle('hidden',skipDictation));
   const nextPasteCard=$('nextPasteCard');
   // 跳过默写时仅展示紧凑摘要；家长需要核对或复制时再点开，避免把整份清单和详细卡片重复铺开。
-  if(nextPasteCard){nextPasteCard.open=false;}
+  if(nextPasteCard){nextPasteCard.open=skipDictation;}
   const nextPasteHeading=$('nextPasteHeading');
   if(nextPasteHeading)nextPasteHeading.textContent=skipDictation?'下一次待默写词 · 已自动生成（点击查看 / 复制）':'下一次待默写词 · 保存当天批改后自动生成';
   // 单词卡是每日核对和批改的核心内容：即使当天不默写，也始终完整显示。
