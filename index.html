@@ -140,10 +140,10 @@
 
     <section class="card advanced-card" id="test">
       <h2>规则检验：自动出题 + 可选记录得分</h2>
-      <p class="help">系统会根据每天的错词、新词和历史错因自动生成检验重点；您不填分数也会自动调整。周末或做完自题后，再填分数，会让建议更准。</p>
+      <p class="help">系统会根据每天的错词、新词和历史错因自动生成检验重点；您不填分数也会自动调整。周末或做完自测题后，再填分数，会让建议更准。</p>
       <div class="test-grid">
         <label>字母组合辨认 <input id="comboScore" type="number" min="0" max="10" placeholder="0-10" /> /10</label>
-        <label>陌词读写 <input id="decodeScore" type="number" min="0" max="10" placeholder="0-10" /> /10</label>
+        <label>陌生词读写 <input id="decodeScore" type="number" min="0" max="10" placeholder="0-10" /> /10</label>
         <label>Magic e 对比 <input id="magicScore" type="number" min="0" max="4" placeholder="0-4" /> /4</label>
         <label>多音节拆分 <input id="syllableScore" type="number" min="0" max="5" placeholder="0-5" /> /5</label>
       </div>
@@ -177,11 +177,11 @@
     </section>
 
     <section class="card advanced-card" id="soundCards">
-      <h2>字母合 音标 音素 规则卡</h2>
-      <p class="help">每天选当天相关的2-3张卡看组合，读出音素，说例词，最写一个同规律的新词。音标是帮家长核对发音的工具；跟读时以汗学院的声音为准。</p>
+      <h2>字母组合 音标 音素 规则卡</h2>
+      <p class="help">每天选当天相关的2-3张卡看组合，读出音素，说例词，最后写一个同规律的新词。音标是帮家长核对发音的工具；跟读时以可汗学院的声音为准。</p>
       <div id="soundCardContent" class="sound-grid"></div>
-      <p class="help">注意：<b>th、ooou、ea</b>等组合在不同单词中可有不同读音。先掌握卡片上的常读音；遇到例外词单独标记，不规则说成绝对正确。</p>
-      <details><summary>家长规则地图：照片里的表怎样使用</summary><p>这些表是<b>长查规则的地图</b>，不是让孩子次背完的清单。先找错词里的词，例如 <b>boots → oo</b>、<b>shirt  ir</b>、<b>phone → ph + o_e</b>；每天只选 2-3 条规则，完成“看组合说素 → 圈词块 → 读写陌生同规律词 → 在阅读中再找一次”。同一合可能有多种读音，先学最常见对应关系，再把例外单列。</p><p><b>音标说明：</b>本工具以常见英 IPA 作家长参照；美式中 /əʊ/ 常作 /oʊ/，r 音也会有差异。孩子必默写音标，必须能听、说、辨并用规则读写。</p></details>
+      <p class="help">注意：<b>th、oo、ou、ea</b>等组合在不同单词中可有不同读音。先掌握卡片上的常读音；遇到例外词单独标记，不要把规则说成绝对正确。</p>
+      <details><summary>家长规则地图：照片里的表怎样使用</summary><p>这些表是<b>家长查规则的地图</b>，不是让孩子一次背完的清单。先找错词里的词，例如 <b>boots → oo</b>、<b>shirt  ir</b>、<b>phone → ph + o_e</b>；每天只选 2-3 条规则，完成“看组合说音素 → 圈词块 → 读写陌生同规律词 → 在阅读中再找一次”。同一组合可能有多种读音，先学最常见对应关系，再把例外单列。</p><p><b>音标说明：</b>本工具以常见英式 IPA 作家长参照；美式中 /əʊ/ 常作 /oʊ/，r 音也会有差异。孩子不必默写音标，必须能听、说、辨并用规则读写。</p></details>
     </section>
 
     <section class="card hidden advanced-card" id="weekReport"><h2>本周学习报告</h2><div id="weekReportContent"></div><div class="actions"><button type="button" class="secondary" id="exportWeeklyReport">导出周报告（WPS .doc）</button></div></section>
