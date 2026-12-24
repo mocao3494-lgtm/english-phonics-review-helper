@@ -1951,7 +1951,23 @@ let pendingCourseImport=null;
 function parseCourseUpload(text){
   const source=String(text||'').trim();let plans;
   if(source.startsWith('[')||source.startsWith('{')){const raw=JSON.parse(source);plans=Array.isArray(raw)?raw:raw.days;}
-  else plans=source.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split(/[|｜]/);if(parts.length<2)throw new Error('TXT 每行需写：日期 | 单词1, 单词2');return {date:parts.shift().trim(),words:parts.join('|').split(/[，,、]/).map(word=>word.trim()).filter(Boolean).map(word=>({word})),focus:'请按课程内容学习'};});
+  else{
+    const lines=source.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    if(lines.some(line=>/^\d{4}-\d{2}-\d{2}\s*[|｜]/.test(line))){
+      plans=lines.map(line=>{const parts=line.split(/[|｜]/);if(parts.length<2)throw new Error('TXT 每行需写：日期 | 单词1, 单词2');return {date:parts.shift().trim(),words:parts.join('|').split(/[，,、]/).map(word=>word.trim()).filter(Boolean).map(word=>({word})),focus:'请按课程内容学习'};});
+    }else{
+      // 无日期词表：自动接在现有课程结束次日，按每天5个顺延排期。
+      const allWords=lines.flatMap(line=>line.split(/[，,、\s]+/)).map(word=>word.trim()).filter(Boolean);
+      if(!allWords.length)throw new Error('词表为空');
+      const existingDates=allMasterPlans().map(day=>day.date).filter(Boolean).sort();
+      let cursor=existingDates.length?plus(existingDates.at(-1),1):realToday();
+      plans=[];
+      for(let i=0;i<allWords.length;i+=5){
+        plans.push({date:cursor,words:allWords.slice(i,i+5).map(word=>({word})),focus:'请按课程内容学习'});
+        cursor=plus(cursor,1);
+      }
+    }
+  }
   const dates=new Set();if(!Array.isArray(plans)||!plans.length||plans.some(day=>!/^\d{4}-\d{2}-\d{2}$/.test(day.date||'')||!Array.isArray(day.words)||!day.words.length||dates.has(day.date)||(dates.add(day.date),false)))throw new Error('日期不能重复，且每一天至少有一个单词');
   return plans;
 }

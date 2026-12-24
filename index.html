@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="20261224-142">
+<html lang="zh-CN" data-build="20261224-143">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -23,7 +23,7 @@
     <section class="quick-course" id="quickCourse">
       <div><b>➕ 后续课程单词</b><p>新增课程后，点击上传即可加入后续学习安排；不会影响已经批改的历史记录。</p></div>
       <div class="actions"><button type="button" class="secondary" id="quickImportPlan">上传课程计划</button></div>
-      <details><summary>文件怎么写？</summary><p>最简单：新建一个 TXT 文件，每行写一天，例如：<br><code>2026-11-26 | apple, pear, banana, orange, grape</code><br>也支持原来的 JSON 课程计划文件。</p></details>
+      <details><summary>文件怎么写？</summary><p>最简单：新建一个 TXT 文件，每行写一天，例如：<br><code>2026-11-26 | apple, pear, banana, orange, grape</code><br>也支持原来的 JSON 课程计划文件；只写单词不写日期也可以，系统会自动接在现有课程后、按每天5个顺延排期。</p></details>
       <div id="coursePlanManager" class="course-plan-manager"></div>
     </section>
 
@@ -227,8 +227,8 @@
   <script src="./mastery-baseline.js?v=20261121-72"></script>
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
-<script src="./kids-data.js?v=124"></script><script src="./kids-sounds.js?v=125"></script>
-<script src="./app.js?v=20261224-142"></script>
+<script src="./kids-data.js?v=124"></script>
+<script src="./app.js?v=20261224-143"></script>
 <dialog id="learningSummaryDialog" class="learning-summary-dialog" aria-labelledby="learningSummaryTitle"><div class="dictionary-detail-head"><div><h2 id="learningSummaryTitle">学习汇总</h2><p class="help">只按家长已保存的批改统计；不会修改课程或复习计划。</p></div><form method="dialog"><button type="submit" class="secondary compact" id="closeLearningSummary" data-close-learning-summary aria-label="关闭学习汇总">关闭</button></form></div><div id="learningSummaryContent"></div></dialog>
 <script src="./library.js?v=124"></script></body>
 </html>

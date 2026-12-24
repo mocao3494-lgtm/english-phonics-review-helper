@@ -352,7 +352,17 @@ function endAudio(){
   run++;currentAudio?.pause();currentAudio=null
   document.querySelectorAll('[data-sound].playing,[data-piece].playing').forEach(b=>b.classList.remove('playing'))
 }
-document.addEventListener('click',ev=>{
+let kidSoundsPromise=null;
+function ensureKidSounds(){
+  if(window.kidSounds)return Promise.resolve();
+  if(!kidSoundsPromise)kidSoundsPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='./kids-sounds.js?v=125';
+    script.onload=resolve;script.onerror=()=>{kidSoundsPromise=null;reject(new Error('sounds load failed'));};
+    document.head.appendChild(script);
+  });
+  return kidSoundsPromise;
+}
+document.addEventListener('click',async ev=>{
   endAudio()
   const btn=ev.target.closest('[data-sequence],[data-sound],[data-piece]')
   if(!btn)return
@@ -360,6 +370,7 @@ document.addEventListener('click',ev=>{
   window.speechSynthesis?.cancel();activePronunciationAudio?.pause?.();const token=run,seq=(btn.dataset.sequence||btn.dataset.piece||btn.dataset.sound).split(' ')
   const nodes=btn.dataset.sequence?[...btn.closest('.kidPractice').querySelectorAll('[data-sound]')]:[btn]
   const card=btn.closest('.kidPractice'),marks=[...card.querySelectorAll('[data-piece]')].flatMap(x=>x.dataset.piece.split(' ').map(()=>x))
+  try{await ensureKidSounds();}catch{showActionToast('分音音频加载失败，请检查网络后重试。');return;}
   let i=0
   const audio=currentAudio=new Audio()
   function next(){
