@@ -137,3 +137,12 @@ section,details{scroll-margin-bottom:96px}
 #pasteCard::before{content:"🗺️ 冒险地图 · ";font-weight:800;color:#1e90ff}
 #correctionBox::before{content:"🐶 汪汪巡逻队检查站";display:block;font-weight:800;color:#1e90ff;margin-bottom:8px}
 footer::before{content:"🚁 超级飞侠送达 · "}
+
+/* 横屏/iPad横版：两列布局 */
+@media(min-width:900px) and (orientation:landscape){
+ main{max-width:1180px!important}
+ #entry{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+ #entry>h1,#entry>#courseProgress,#entry>.help,#restBar{grid-column:1/-1}
+ #saveAndPlan{grid-column:1/-1}
+ #quickNav{max-width:1180px}
+}
