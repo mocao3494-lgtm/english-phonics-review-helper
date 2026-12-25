@@ -120,3 +120,10 @@ h1,h2,h3,h4,label,summary,.eyebrow,#courseProgress{color:#14508c!important}
 #gradeLearn{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;color:#fff!important}
 #gradeOffline{background:#e3f4ff!important;color:#14508c!important}
 .letter-btn,.correction-choice button{color:#14508c!important;border-color:#bfe6ff!important}
+
+/* 根变量改蓝，根除绿色 */
+:root{--ink:#23405e!important;--green:#14508c!important;--pale:#e3f4ff!important;--paper:#ffffff!important;--line:#bfe6ff!important;--muted:#4a6b8a!important;--action:#1e90ff!important;--soft:#e3f4ff!important}
+#saveAndPlan{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;box-shadow:0 5px 0 #0b5fa5!important}
+.tag{background:#e3f4ff!important;color:#14508c!important}
+body{padding-bottom:96px}
+section,details{scroll-margin-bottom:96px}
