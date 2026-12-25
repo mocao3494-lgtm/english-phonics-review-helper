@@ -92,3 +92,13 @@ header p{opacity:.95}
 .card,.paste-card,.next-paste-card{background:#fff!important}
 #cloudSync,.cloud-sync{opacity:.85;transform:scale(.98)}
 .simple-mode #cloudSync{display:none!important}
+
+/* 卡通冒险元素 */
+header{position:relative;overflow:hidden}
+header::after{content:"✈️ 🚁 🐶 ⭐ 🛡️ 🚀";position:absolute;right:10px;bottom:6px;font-size:22px;letter-spacing:6px;opacity:.9}
+#todayWordsPanel h2::before{content:"🗺️ "}
+#pasteCard h3::before{content:"🎒 "}
+#correctionBox h3::before{content:"🔍 "}
+#saveAndPlan::before{content:"🏆 "}
+.word-chips>*{position:relative}
+#restBar::before{content:"🏕️"}
