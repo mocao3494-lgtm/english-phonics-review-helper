@@ -1468,7 +1468,7 @@ function showCorrectionLoop(errors,letterErrors){
   box.innerHTML='<h3>❌ 本次错词（可复制）</h3><p class="help">逐词：点喇叭听发音 → 按拼读拆分读一遍 → 遮住重写一遍 → 勾选完成。全部订正完再结束今天。</p>'+
     '<div id="wrongDetail" style="font-size:20px;line-height:1.9">'+detail.map(d=>'<div>'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div>').join('')+'</div>'+
     '<p><button type="button" id="copyWrongRich">复制错词（带红字）</button> <button type="button" id="copyWrongPlain">复制纯文本</button></p>'+
-    errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
+    '<details><summary>当场订正（点开）</summary>'+errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
     '<p class="help" id="loopProgress"></p>';
   const plain=detail.map(d=>d.w+'（错：'+(d.letters||'未点字母')+'）').join('\n');
   const html=detail.map(d=>wrongLettersHtml(d.w,d.idx)+'（错：'+escapeHtml(d.letters||'未点字母')+'）').join('<br>');
