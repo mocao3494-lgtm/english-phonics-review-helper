@@ -91,3 +91,4 @@ button.secondary,.secondary{background:#e3f4ff!important;color:#14508c!important
 header p{opacity:.95}
 .card,.paste-card,.next-paste-card{background:#fff!important}
 #cloudSync,.cloud-sync{opacity:.85;transform:scale(.98)}
+.simple-mode #cloudSync{display:none!important}
