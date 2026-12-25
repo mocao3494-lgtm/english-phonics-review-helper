@@ -72,3 +72,14 @@ button.primary,#saveAndPlan{background:linear-gradient(90deg,#2ed573,#1e90ff)!im
 #restBar{background:#e8f9ff!important;border:2px dashed #54c8ff!important}
 h1,h2,h3{color:#2d4a7a}
 .correction-choice{border-radius:16px!important}
+
+/* 2026-12-25 蓝色冒险主题（覆盖橙色版） */
+body{background:linear-gradient(180deg,#7ec8ff 0,#d6f0ff 240px,#eef9ff 100%)!important}
+header{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;box-shadow:0 6px 18px rgba(30,144,255,.4)}
+header .brand span{color:#1e90ff}
+.card,.paste-card,.next-paste-card{border:3px solid #7ec8ff!important;box-shadow:0 6px 0 #bfe6ff,0 12px 24px rgba(0,90,160,.1)!important;background:#f7fcff!important}
+.word-chips>*{background:#e3f4ff!important;border:2px dashed #54b9ff!important}
+#quickNav{background:rgba(240,249,255,.97)!important;border-top:3px solid #7ec8ff}
+#quickNav button{border:2px solid #1e90ff;color:#1e90ff}
+#quickNav button:last-child{background:linear-gradient(90deg,#1e90ff,#00b8d9);border-color:#1e90ff}
+h1,h2,h3{color:#14508c}
