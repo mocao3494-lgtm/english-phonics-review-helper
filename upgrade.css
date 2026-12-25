@@ -112,3 +112,11 @@ button:not(.primary):not(#saveAndPlan){background:#e3f4ff!important;color:#14508
 select,input,textarea{border:2px solid #bfe6ff!important;border-radius:14px!important;color:#23405e!important;background:#f7fcff!important}
 .correction-choice{background:#fff!important;border:2px solid #d6efff!important}
 input[type=checkbox]{accent-color:#1e90ff;width:22px;height:22px}
+
+/* 强制去绿第二轮 */
+h1,h2,h3,h4,label,summary,.eyebrow,#courseProgress{color:#14508c!important}
+#courseProgress{background:#e3f4ff!important}
+.today-words{background:#f7fcff!important;border-color:#bfe6ff!important}
+#gradeLearn{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;color:#fff!important}
+#gradeOffline{background:#e3f4ff!important;color:#14508c!important}
+.letter-btn,.correction-choice button{color:#14508c!important;border-color:#bfe6ff!important}
