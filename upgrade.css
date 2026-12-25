@@ -48,3 +48,11 @@
 .word-detail{display:block;margin:5px 0 0 28px;color:#245a7b;font-size:.82rem}.story-sentence{display:inline-block;margin:3px 2px;padding:3px 5px;border-radius:6px}.story-sentence:hover{background:#e7f4ee}@media(max-width:560px){.word-detail{margin-left:0}}
 
 .vowel-mark{color:#c7352a;font-style:normal;font-weight:800}.correction-choice small:first-of-type{color:#245a7b;font-size:.82rem}
+
+/* 2026-12-25 简洁模式瘦身：日常只留新词、默写词、批改、保存 */
+.simple-mode #dataNotice,.simple-mode #quickCourse,.simple-mode #learningStatus,.simple-mode #reviewCounts,.simple-mode #reviewProtection,.simple-mode #weekForecast,.simple-mode .day-schedule-card,.simple-mode #tomorrowWordsPanel,.simple-mode #futurePlanCard,.simple-mode #curriculumNotice,.simple-mode #autoBackups{display:none!important}
+.simple-mode #entry>small{display:none!important}
+#quickNav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:6px;padding:8px;background:rgba(255,255,255,.96);border-top:1px solid #d7e3dc;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+#quickNav button{flex:1;padding:12px 4px;border-radius:10px;border:1px solid #1f4e79;background:#fff;color:#1f4e79;font-size:16px;font-weight:700}
+#quickNav button:last-child{background:#1f4e79;color:#fff}
+body{padding-bottom:76px}
