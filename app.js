@@ -1466,7 +1466,7 @@ function showCorrectionLoop(errors,letterErrors){
   box.hidden=false;
   const detail=errors.map(w=>{const idx=(letterErrors||{})[norm(w)]||[];const letters=idx.includes(-1)?'整词':idx.map(i=>String(w)[i]).filter(Boolean).join('、');return {w,idx,letters};});
   box.innerHTML='<h3>❌ 本次错词（可复制）</h3>'+
-    '<div id="wrongDetail">'+detail.map(d=>{const it=itemFor(d.w,allMetas());return '<div><div class="wd-word">'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div><div class="wd-meta">'+escapeHtml(it.ipa||'')+' '+escapeHtml(it.gloss||'')+'</div><div class="wd-phonics">'+phonicsBreakdownHtml(d.w)+'</div></div>'}).join('')+'</div>'+
+    '<div id="wrongDetail">'+detail.map(d=>{const it=itemFor(d.w,allMetas());return '<div><div class="wd-word">'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div><div class="wd-meta">'+escapeHtml((it.ipa||'').replace(/\([^)]*\)/g,'').replace(/\./g,''))+' '+escapeHtml(it.gloss||'')+'</div><div class="wd-phonics">'+phonicsBreakdownHtml(d.w)+'</div></div>'}).join('')+'</div>'+
     '<p><button type="button" id="copyWrongRich">复制错词（带红字）</button> <button type="button" id="copyWrongPlain">复制纯文本</button></p>'+
     '<details><summary>当场订正（点开）</summary>'+errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
     '<p class="help" id="loopProgress"></p>';
