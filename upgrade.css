@@ -56,3 +56,19 @@
 #quickNav button{flex:1;padding:12px 4px;border-radius:10px;border:1px solid #1f4e79;background:#fff;color:#1f4e79;font-size:16px;font-weight:700}
 #quickNav button:last-child{background:#1f4e79;color:#fff}
 body{padding-bottom:76px}
+
+/* 2026-12-25 冒险卡通主题 */
+body{background:linear-gradient(180deg,#bfe8ff 0,#e8f9ff 220px,#fff7e0 100%)!important;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{background:linear-gradient(90deg,#ff9f43,#ff6b6b)!important;border-radius:0 0 28px 28px;color:#fff!important;box-shadow:0 6px 18px rgba(255,107,107,.35)}
+header .brand strong{font-size:26px;letter-spacing:1px}
+header .brand span{background:#fff;color:#ff6b6b;border-radius:999px;padding:3px 12px;font-weight:800}
+.card,.paste-card,.next-paste-card{border:3px solid #ffd166!important;border-radius:24px!important;box-shadow:0 6px 0 #ffe3a3,0 12px 24px rgba(0,0,0,.08)!important;background:#fffdf7!important}
+button{border-radius:999px!important;font-weight:700}
+button.primary,#saveAndPlan{background:linear-gradient(90deg,#2ed573,#1e90ff)!important;color:#fff!important;border:0!important;box-shadow:0 5px 0 #178a4c;font-size:19px!important;padding:16px!important}
+.word-chips>*{background:#fff3cd!important;border:2px dashed #ffb84d!important;border-radius:16px!important}
+#quickNav{background:rgba(255,251,235,.97)!important;border-top:3px solid #ffd166}
+#quickNav button{border:2px solid #ff9f43;color:#e67e22;background:#fff}
+#quickNav button:last-child{background:linear-gradient(90deg,#ff9f43,#ff6b6b);color:#fff;border-color:#ff6b6b}
+#restBar{background:#e8f9ff!important;border:2px dashed #54c8ff!important}
+h1,h2,h3{color:#2d4a7a}
+.correction-choice{border-radius:16px!important}
