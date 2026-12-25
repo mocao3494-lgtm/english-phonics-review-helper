@@ -877,7 +877,7 @@ function renderCourseProgress(){
   const panel=document.getElementById('delayReport');
   if(panel&&panel!==box){
     const waiting=notice.urgent,state=stats.state;
-    document.getElementById('delayTitle').textContent='复习检查 · 查看等待 5 天及以上的 '+waiting.length+' 个待排词';
+    document.getElementById('delayTitle').textContent='复习检查（等5天以上 '+waiting.length+' 个）';
     panel.textContent=(waiting.length?waiting.map(w=>w+' ｜ 到期 '+state[w].nextDue+' ｜ 已等 '+daysBetween(state[w].nextDue,day)+' 天').join('\n'):'没有等待满 5 天的词。')+
       '\n\n已批改的复习记录（含课程重遇和家长加词）\n'+(history.reverse().join('\n')||'暂无复习记录');
   }
