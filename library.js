@@ -191,7 +191,7 @@ window.studyLookup=lookup
 const d=document.createElement('dialog'),e=escapeHtml
 d.id='studyLibrary';d.setAttribute('aria-label','英语学习工具')
 document.body.append(d)
-d.innerHTML='<div class="libTop"><button>查词</button><button>生词本</button><button>儿童资源</button><button aria-label="关闭">关闭</button></div><div class="libPage"></div><div role="status"></div>'
+d.innerHTML='<div class="libTop"><button>查词</button><button>生词本</button><button aria-label="关闭">关闭</button></div><div class="libPage"></div><div role="status"></div>'
 const page=d.children[1],notice=d.lastElementChild
 const buttons=[...d.querySelectorAll('button')]
 let generation=0,download=false,progress=''
