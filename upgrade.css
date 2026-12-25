@@ -102,3 +102,13 @@ header::after{content:"✈️ 🚁 🐶 ⭐ 🛡️ 🚀";position:absolute;righ
 #saveAndPlan::before{content:"🏆 "}
 .word-chips>*{position:relative}
 #restBar::before{content:"🏕️"}
+
+/* 全面去绿：文字与按钮统一蓝色系 */
+body{color:#23405e!important}
+label,.help,p,small{color:#4a6b8a}
+b,strong{color:#14508c}
+button:not(.primary):not(#saveAndPlan){background:#e3f4ff!important;color:#14508c!important;border:2px solid #bfe6ff!important}
+#gradeLearn{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;color:#fff!important;border:0!important}
+select,input,textarea{border:2px solid #bfe6ff!important;border-radius:14px!important;color:#23405e!important;background:#f7fcff!important}
+.correction-choice{background:#fff!important;border:2px solid #d6efff!important}
+input[type=checkbox]{accent-color:#1e90ff;width:22px;height:22px}
