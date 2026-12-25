@@ -1465,7 +1465,7 @@ function showCorrectionLoop(errors,letterErrors){
   if(!errors.length){box.hidden=true;box.innerHTML='';return;}
   box.hidden=false;
   const detail=errors.map(w=>{const idx=(letterErrors||{})[norm(w)]||[];const letters=idx.includes(-1)?'整词':idx.map(i=>String(w)[i]).filter(Boolean).join('、');return {w,idx,letters};});
-  box.innerHTML='<h3>当场订正（趁热打铁）</h3><p class="help">逐词：点喇叭听发音 → 按拼读拆分读一遍 → 遮住重写一遍 → 勾选完成。全部订正完再结束今天。</p>'+
+  box.innerHTML='<h3>❌ 本次错词（可复制）</h3><p class="help">逐词：点喇叭听发音 → 按拼读拆分读一遍 → 遮住重写一遍 → 勾选完成。全部订正完再结束今天。</p>'+
     '<div id="wrongDetail" style="font-size:20px;line-height:1.9">'+detail.map(d=>'<div>'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div>').join('')+'</div>'+
     '<p><button type="button" id="copyWrongRich">复制错词（带红字）</button> <button type="button" id="copyWrongPlain">复制纯文本</button></p>'+
     errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
