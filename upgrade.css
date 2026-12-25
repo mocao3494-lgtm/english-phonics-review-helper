@@ -16,12 +16,12 @@
 
 /* 扫码批改与家长加词：手机上先勾选，再保存，不需要逐个重新输入。 */
 .today-words{margin:14px 0;padding:15px;border-radius:12px;background:#edf8f3;border:1px solid #b7dccd}
-.today-words .eyebrow{margin:0;color:#52766b;font-size:.9rem;font-weight:700}.today-words h2{margin:4px 0 10px;color:#155346;font-size:1.32rem}
+.today-words .eyebrow{margin:0;color:#52766b;font-size:.9rem;font-weight:700}.today-words h2{margin:4px 0 10px;color:#14508c;font-size:1.32rem}
 .word-chips{display:flex;flex-wrap:wrap;gap:8px}.word-chip{display:inline-block;padding:8px 10px;border-radius:8px;background:#fff;color:#174d42;font-size:1.08rem;border:1px solid #c6e1d6}.word-chip b{color:#b42318}.today-focus{margin:11px 0 0;line-height:1.55;color:#355f54}
 .data-only{display:none!important}.optional-input{margin-top:14px;padding-top:10px;border-top:1px dashed #a9c9bd}.optional-input summary{cursor:pointer;color:#416a5f;font-weight:700}.optional-input label{margin-top:12px}
 .advanced-card{display:none}.advanced-card.shown{display:block}.more-tools{display:block;margin:12px auto 20px}
 .correction-box{margin:14px 0 8px;padding:13px;border:2px solid #9dcfc0;border-radius:11px;background:#f4fbf8}
-.correction-box h3{margin:0 0 5px;color:#155346;font-size:1.05rem}.correction-box .help{margin-bottom:8px}
+.correction-box h3{margin:0 0 5px;color:#14508c;font-size:1.05rem}.correction-box .help{margin-bottom:8px}
 .correction-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:345px;overflow:auto;padding:2px}
 .qr-access{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px;border-radius:9px;background:#fff;border:1px dashed #93c9b7}
 .qr-access img{width:76px;height:76px;flex:0 0 auto}
@@ -29,7 +29,7 @@
 .qr-access span{margin:3px 0;color:#4d6d63;font-size:.88rem}
 .qr-access a{color:#0c6855;font-weight:700;text-decoration:underline}
 .correction-choice{display:flex;align-items:flex-start;gap:7px;margin:0!important;padding:7px 8px;border:1px solid #c8ded6;border-radius:8px;background:#fff;font-weight:400;line-height:1.25}
-.correction-choice input{width:18px;height:18px;min-width:18px;margin:0}.correction-choice b{color:#155346}.correction-choice small{display:block;margin-top:3px;color:#58716a;font-size:12px}
+.correction-choice input{width:18px;height:18px;min-width:18px;margin:0}.correction-choice b{color:#14508c}.correction-choice small{display:block;margin-top:3px;color:#4a6b8a;font-size:12px}
 @media(max-width:560px){.correction-words{grid-template-columns:1fr;max-height:310px}.correction-choice{padding:9px}.qr-access img{width:65px;height:65px}}
 @media print{.correction-box{display:none}}
 
@@ -37,13 +37,13 @@
 .history-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed #b9d3c9}.history-row:last-child{border-bottom:0}.history-row b,.history-row span,.history-row small{display:block}.history-row span{margin-top:3px;color:#43685d;font-size:.9rem}.history-row small{margin-top:4px;color:#6c7f79;word-break:break-word}.history-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}.history-actions .compact{margin-top:0;padding:8px 10px;font-size:.88rem}@media(max-width:560px){.history-row{align-items:flex-start;flex-direction:column}.history-actions{width:100%;justify-content:flex-start}}
 
 /* 保存反馈、计划构成与复习状态。 */
-.plan-summary{margin:8px 0;padding:9px 10px;border-radius:8px;background:#eef7ff;color:#245a7b;font-size:.92rem;font-weight:700}.word-status{display:block;margin:4px 0 0 28px;color:#58716a;font-size:.78rem}.save-toast{position:fixed;z-index:20;left:50%;bottom:18px;transform:translate(-50%,130%);width:min(92vw,560px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#173f35;color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.22);transition:transform .25s ease}.save-toast.shown{transform:translate(-50%,0)}.save-toast .secondary{margin:0;white-space:nowrap}@media(max-width:560px){.save-toast{align-items:flex-start;flex-direction:column;bottom:10px}.word-status{margin-left:0}}
+.plan-summary{margin:8px 0;padding:9px 10px;border-radius:8px;background:#eef7ff;color:#245a7b;font-size:.92rem;font-weight:700}.word-status{display:block;margin:4px 0 0 28px;color:#4a6b8a;font-size:.78rem}.save-toast{position:fixed;z-index:20;left:50%;bottom:18px;transform:translate(-50%,130%);width:min(92vw,560px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#173f35;color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.22);transition:transform .25s ease}.save-toast.shown{transform:translate(-50%,0)}.save-toast .secondary{margin:0;white-space:nowrap}@media(max-width:560px){.save-toast{align-items:flex-start;flex-direction:column;bottom:10px}.word-status{margin-left:0}}
 
-.progress-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.progress-grid div{padding:12px 7px;text-align:center;border-radius:9px;background:#edf7f3}.progress-grid b,.progress-grid span{display:block}.progress-grid b{font-size:1.35rem;color:#155346}.progress-grid span{margin-top:3px;font-size:.78rem;color:#58716a}@media(max-width:560px){.progress-grid{grid-template-columns:1fr 1fr}}
+.progress-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.progress-grid div{padding:12px 7px;text-align:center;border-radius:9px;background:#e3f4ff}.progress-grid b,.progress-grid span{display:block}.progress-grid b{font-size:1.35rem;color:#14508c}.progress-grid span{margin-top:3px;font-size:.78rem;color:#4a6b8a}@media(max-width:560px){.progress-grid{grid-template-columns:1fr 1fr}}
 
 .simple-mode #dailyCard,.simple-mode #test,.simple-mode #plan,.simple-mode #analysis,.simple-mode #khanPlan,.simple-mode #checkPlan,.simple-mode #soundCards,.simple-mode #weekend,.simple-mode .more-tools,.simple-mode .tools,.simple-mode #progress,.simple-mode #history,.simple-mode #diagnostics{display:none!important}.simple-mode #entry{margin-top:8px}
 
-.speak-word{border:0;background:#dff0e9;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:14px}.weekly-report{line-height:1.7}.weekly-report p{padding:8px 10px;background:#f4f8f5;border-radius:8px}.simple-mode #weekReport{display:none!important}
+.speak-word{border:0;background:#e3f4ff;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:14px}.weekly-report{line-height:1.7}.weekly-report p{padding:8px 10px;background:#f0f9ff;border-radius:8px}.simple-mode #weekReport{display:none!important}
 
 .word-detail{display:block;margin:5px 0 0 28px;color:#245a7b;font-size:.82rem}.story-sentence{display:inline-block;margin:3px 2px;padding:3px 5px;border-radius:6px}.story-sentence:hover{background:#e7f4ee}@media(max-width:560px){.word-detail{margin-left:0}}
 
@@ -64,7 +64,7 @@ header .brand strong{font-size:26px;letter-spacing:1px}
 header .brand span{background:#fff;color:#ff6b6b;border-radius:999px;padding:3px 12px;font-weight:800}
 .card,.paste-card,.next-paste-card{border:3px solid #ffd166!important;border-radius:24px!important;box-shadow:0 6px 0 #ffe3a3,0 12px 24px rgba(0,0,0,.08)!important;background:#fffdf7!important}
 button{border-radius:999px!important;font-weight:700}
-button.primary,#saveAndPlan{background:linear-gradient(90deg,#2ed573,#1e90ff)!important;color:#fff!important;border:0!important;box-shadow:0 5px 0 #178a4c;font-size:19px!important;padding:16px!important}
+button.primary,#saveAndPlan{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;color:#fff!important;border:0!important;box-shadow:0 5px 0 #0b5fa5;font-size:19px!important;padding:16px!important}
 .word-chips>*{background:#fff3cd!important;border:2px dashed #ffb84d!important;border-radius:16px!important}
 #quickNav{background:rgba(255,251,235,.97)!important;border-top:3px solid #ffd166}
 #quickNav button{border:2px solid #ff9f43;color:#e67e22;background:#fff}
@@ -146,3 +146,5 @@ footer::before{content:"🚁 超级飞侠送达 · "}
  #saveAndPlan{grid-column:1/-1}
  #quickNav{max-width:1180px}
 }
+.correction-box,.correction-choice,.letter-picker{background:#fff!important;border-color:#bfe6ff!important}
+*::-webkit-scrollbar-thumb{background:#7ec8ff!important}
