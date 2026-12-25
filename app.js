@@ -1218,7 +1218,7 @@ const COURSE_IPA_FALLBACK={
   'monday':'/ˈmʌndeɪ/','tuesday':'/ˈtjuːzdeɪ/','wednesday':'/ˈwenzdeɪ/','thursday':'/ˈθɜːzdeɪ/','friday':'/ˈfraɪdeɪ/','saturday':'/ˈsætədeɪ/','sunday':'/ˈsʌndeɪ/',
   'how':'/haʊ/','often':'/ˈɒfən/','once':'/wʌns/','twice':'/twaɪs/','ever':'/ˈevə/','never':'/ˈnevə/','sometimes':'/ˈsʌmtaɪmz/',
   'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/',
-  'naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
+  'fattest':'/ˈfætɪst/','curlier':'/ˈkɜːliə(r)/','naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
 };
 function fallbackCourseIpa(term){return COURSE_IPA_FALLBACK[norm(term)]||'';}
 function ipaVariantsFromEntries(entries){
@@ -1466,7 +1466,7 @@ function showCorrectionLoop(errors,letterErrors){
   box.hidden=false;
   const _counts=allErrorCounts();errors=[...errors].sort((a,b)=>(_counts[norm(b)]||0)-(_counts[norm(a)]||0));const detail=errors.map(w=>{const idx=(letterErrors||{})[norm(w)]||[];const letters=idx.includes(-1)?'整词':idx.map(i=>String(w)[i]).filter(Boolean).join('、');return {w,idx,letters};});
   box.innerHTML='<h3>❌ 本次错词（可复制）</h3>'+
-    '<div id="wrongDetail">'+detail.map(d=>{const it=itemFor(d.w,allMetas());return '<div data-speak="'+escapeHtml(d.w)+'" style="cursor:pointer"><div class="wd-word">'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div><div class="wd-meta">'+escapeHtml((it.ipa||'').replace(/\((.)\)/g,'$1').replace(/\./g,'').replace(/\s+/g,''))+' '+escapeHtml(it.gloss||'')+'</div><div class="wd-phonics">'+phonicsBreakdownHtml(d.w)+'</div></div>'}).join('')+'</div>'+
+    '<div id="wrongDetail">'+detail.map(d=>{const it=itemFor(d.w,allMetas());return '<div data-speak="'+escapeHtml(d.w)+'" style="cursor:pointer"><div class="wd-word">'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div><div class="wd-meta">'+highlightIpa(it.ipa||fallbackCourseIpa(d.w))+' '+escapeHtml(it.gloss||'')+'</div><div class="wd-phonics">'+phonicsBreakdownHtml(d.w)+'</div></div>'}).join('')+'</div>'+
     '<p><button type="button" id="copyWrongRich">复制错词（带红字）</button> <button type="button" id="copyWrongPlain">复制纯文本</button></p>'+
     '<details><summary>当场订正（点开）</summary>'+errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
     '<p class="help" id="loopProgress"></p>';
@@ -1672,7 +1672,8 @@ function saveRecord(){
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function highlightEnglish(word){return escapeHtml(word).replace(/[aeiou]/gi,letter=>`<em class="vowel-mark">${letter}</em>`);}
-function highlightIpa(ipa){return escapeHtml(ipa).replace(/[iɪeɛæɑɒɔʊuʌəɜɐɚ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
+function normalizeIpa(ipa){return String(ipa||'').replace(/\((.)\)/g,'$1').replace(/ɹ/g,'r').replace(/oʊ/g,'əʊ').replace(/ɛ/g,'e').replace(/ɚ/g,'ə(r)').replace(/ɝ/g,'ɜː(r)').replace(/\./g,'').replace(/\s+/g,'');}
+function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeɛæɑɒɔʊuʌəɜɐɚ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
 // 这里是“拼读词块”，不是机械音节切分：优先保留可对应音素的字母组合；
 // 少数不规则或多音节课程词明确写出词块，避免把 Wednesday 一类词误导成逐字读。
 const PHONICS_RED_GROUPS=['ture','tion','sion','cian','igh','air','ear','are','ure','tch','dge','shr','thr','sch','spl','spr','str','scr','squ','bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
