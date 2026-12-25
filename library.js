@@ -191,7 +191,7 @@ window.studyLookup=lookup
 const d=document.createElement('dialog'),e=escapeHtml
 d.id='studyLibrary';d.setAttribute('aria-label','英语学习工具')
 document.body.append(d)
-d.innerHTML='<div class="libTop"><button>查词</button><button>生词本</button><button aria-label="关闭">关闭</button></div><div class="libPage"></div><div role="status"></div>'
+d.innerHTML='<div class="libTop"><button>生词本</button><button aria-label="关闭">关闭</button></div><div class="libPage"></div><div role="status"></div>'
 const page=d.children[1],notice=d.lastElementChild
 const buttons=[...d.querySelectorAll('button')]
 let generation=0,download=false,progress=''
@@ -211,16 +211,15 @@ function openTab(i,term=''){
   if(i===2)catalog()
   d.scrollTop=0
 }
-document.querySelectorAll('#studyTools button').forEach((b,i)=>b.onclick=buttons[i].onclick=()=>openTab(i))
+document.querySelectorAll('#studyTools button').forEach(b=>b.onclick=()=>openTab(1));buttons[0].onclick=()=>openTab(1)
 
-document.getElementById('gradeSearch').onclick=()=>openTab(0)
 document.getElementById('gradeOffline').onclick=()=>{
   openTab(0)
   page.querySelector('details').open=true
   page.querySelector('input').blur()
   page.querySelector('details').scrollIntoView({block:'nearest'})
 }
-buttons[3].onclick=()=>d.close();
+buttons[1].onclick=()=>d.close();
 document.getElementById('detailToBook').onclick=()=>{
   const detail=document.getElementById('dictionaryDetailDialog')
   detail.close();openTab(0,detail.dataset.term)
