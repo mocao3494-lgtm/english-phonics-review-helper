@@ -1479,6 +1479,7 @@ function showCorrectionLoop(errors,letterErrors){
   box.querySelectorAll('.loop-done').forEach(x=>x.onchange=update);update();
   box.scrollIntoView({behavior:'smooth',block:'center'});
 }
+function renderLatestWrong(){const r=[...(data.records||[])].filter(x=>x.errors&&x.errors.length).sort((a,b)=>b.date.localeCompare(a.date))[0];if(r)showCorrectionLoop(r.errors,r.letterErrors||{});}
 function render(){rebuildWordState();renderWeakCombos();renderCourseProgress();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
   renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderRestToggles();renderStudyShiftHint();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
@@ -2021,7 +2022,7 @@ document.addEventListener('click',e=>{const detail=e.target.closest('[data-dicti
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker 注册失败：',err)));
 }
-try{fill();setupCloudSync();}catch(err){
+try{fill();renderLatestWrong();setupCloudSync();}catch(err){
   console.error(err);
 $('studyDate').value=reviewMode&&queryDate?queryDate:realToday();
   fillMasterPlan();
