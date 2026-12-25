@@ -116,6 +116,12 @@ function restWeek(date){
   const monday=plus(date,-((new Date(date+'T12:00:00').getDay()+6)%7));
   return Array.from({length:7},(_,i)=>plus(monday,i)).filter(d=>!dayPreference(d).dictate);
 }
+function renderRestToggles(){
+  const box=document.getElementById('restToggles');if(!box)return;
+  box.innerHTML=[0,1].map(i=>{const date=plus(realToday(),i),pref=dayPreference(date);
+    return '<label style="margin-right:14px"><input type="checkbox" data-rest-date="'+date+'" '+(pref.dictate?'checked':'')+'> '+(i?'明天':'今天')+'默写</label>';}).join('')+'<small>取消勾选=休息不默写</small>';
+  box.querySelectorAll('[data-rest-date]').forEach(x=>x.onchange=()=>saveDayPreference(x.dataset.restDate,'dictate',x.checked));
+}
 function renderDaySchedule(){
   const box=$('dayScheduleList');if(!box)return;
   const start=realToday(),rows=[];
@@ -1474,7 +1480,7 @@ function showCorrectionLoop(errors,letterErrors){
   box.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function render(){rebuildWordState();renderWeakCombos();renderCourseProgress();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
-  renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderStudyShiftHint();
+  renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderRestToggles();renderStudyShiftHint();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
   if(last||Object.values(data.tests||{}).some(x=>x!=='')){['analysis','checkPlan','weekend','history','progress','weekReport'].forEach(id=>$(id).classList.remove('hidden'));}
   $('nextDate').textContent='（'+next.target+'）';

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="20261225-151">
+<html lang="zh-CN" data-build="20261225-152">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,7 +8,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <title>英语拼读复习助手</title>
   <link rel="stylesheet" href="./style.css" />
-  <link rel="stylesheet" href="./upgrade.css?v=20261225-151" />
+  <link rel="stylesheet" href="./upgrade.css?v=20261225-152" />
   <link rel="stylesheet" href="./ui-20261115-37.css?v=20261202-113" />
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
 <link rel="stylesheet" href="./library.css?v=124"></head>
@@ -58,7 +58,7 @@
       <p class="help"><b>① 学新词 → ② 默写后勾错词 → ③ 保存。</b>系统会自动结合历史错词与记忆曲线生成下一次复习。</p>
       <p class="help" id="lateCorrectionHint"></p>
       <p id="weekForecast" role="status" style="line-height:1.7"></p>
-      <div class="daily-word-grid">
+      <div id="restBar" style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;background:#f5fcfa;border:1px solid #cbe6dd;border-radius:12px;font-size:16px"><b>休息调整</b><span id="restToggles"></span></div><div class="daily-word-grid">
       <div class="today-words" id="todayWordsPanel">
         <p class="eyebrow">今天的新词</p>
         <h2 id="todayWordDate">正在载入…</h2>
@@ -201,7 +201,7 @@
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
 <script src="./kids-data.js?v=124"></script>
-<script src="./app.js?v=20261225-151"></script>
+<script src="./app.js?v=20261225-152"></script>
 <dialog id="learningSummaryDialog" class="learning-summary-dialog" aria-labelledby="learningSummaryTitle"><div class="dictionary-detail-head"><div><h2 id="learningSummaryTitle">学习汇总</h2><p class="help">只按家长已保存的批改统计；不会修改课程或复习计划。</p></div><form method="dialog"><button type="submit" class="secondary compact" id="closeLearningSummary" data-close-learning-summary aria-label="关闭学习汇总">关闭</button></form></div><div id="learningSummaryContent"></div></dialog>
 <script src="./library.js?v=124"></script><nav id="quickNav"><button type="button" data-go="todayWordsPanel">①新词</button><button type="button" data-go="pasteCard">默写词</button><button type="button" data-go="correctionBox">②批改</button><button type="button" data-go="saveAndPlan">③保存</button></nav><script>document.querySelectorAll("#quickNav button").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go)?.scrollIntoView({behavior:"smooth",block:"start"}));</script></body>
 </html>
