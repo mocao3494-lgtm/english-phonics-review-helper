@@ -1219,7 +1219,7 @@ const COURSE_IPA_FALLBACK={
   'monday':'/ˈmʌndeɪ/','tuesday':'/ˈtjuːzdeɪ/','wednesday':'/ˈwenzdeɪ/','thursday':'/ˈθɜːzdeɪ/','friday':'/ˈfraɪdeɪ/','saturday':'/ˈsætədeɪ/','sunday':'/ˈsʌndeɪ/',
   'how':'/haʊ/','often':'/ˈɒfən/','once':'/wʌns/','twice':'/twaɪs/','ever':'/ˈevə/','never':'/ˈnevə/','sometimes':'/ˈsʌmtaɪmz/',
   'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/',
-  'fattest':'/ˈfætɪst/','curlier':'/ˈkɜːliə(r)/','naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
+  'fattest':'/ˈfætɪst/','curlier':'/ˈkɜːliə(r)/','sweater':'/ˈswetə(r)/','naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
 };
 function fallbackCourseIpa(term){return COURSE_IPA_FALLBACK[norm(term)]||'';}
 function ipaVariantsFromEntries(entries){
