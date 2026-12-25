@@ -1325,7 +1325,7 @@ function dailyRules(record){
   const ordered=ids.sort((a,b)=>{const ae=(record.errors||[]).filter(w=>ruleOf(w).includes(a)).length;const be=(record.errors||[]).filter(w=>ruleOf(w).includes(b)).length;return be-ae});
   const fromMaster=planRuleIds(record.masterFocus||masterPlanFor(record.date)?.focus||'');
   const selected=[...new Set([...ordered,...fromMaster])];
-  return (selected.length?selected:['vowel_teams','multisyllable']).slice(0,3).map(id=>({id,name:PATTERNS.find(p=>p.id===id)?.name||id,detail:RULE_DETAILS[id]||''}));
+  const rules=(selected.length?selected:['vowel_teams','multisyllable']).slice(0,3).map(id=>({id,name:PATTERNS.find(p=>p.id===id)?.name||id,detail:RULE_DETAILS[id]||''}));rules.push({id:'video48',name:'48音标规则解读',detail:RULE_DETAILS.video48});return rules;
 }
 function reviewForDaily(record){
   const earlier=data.records.filter(r=>r.date<record.date).sort((a,b)=>b.date.localeCompare(a.date));
