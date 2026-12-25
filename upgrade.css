@@ -127,3 +127,13 @@ h1,h2,h3,h4,label,summary,.eyebrow,#courseProgress{color:#14508c!important}
 .tag{background:#e3f4ff!important;color:#14508c!important}
 body{padding-bottom:96px}
 section,details{scroll-margin-bottom:96px}
+
+/* 手机/iPad适配 + 更多卡通元素 */
+@media(min-width:700px){main{max-width:920px!important;margin:auto}.daily-word-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}#quickNav{max-width:920px;margin:auto;border-radius:20px 20px 0 0}}
+@media(max-width:560px){header .brand strong{font-size:21px}button{font-size:16px}.word-chips>*{font-size:19px}}
+#entry::before{content:"🌈 ⭐ ☁️ ✈️ 🐾 🚀 🛡️ 🎒";display:block;text-align:center;font-size:22px;letter-spacing:10px;padding:6px 0 12px}
+.today-words{position:relative}
+.today-words::after{content:"🦸";position:absolute;right:12px;top:8px;font-size:30px}
+#pasteCard::before{content:"🗺️ 冒险地图 · ";font-weight:800;color:#1e90ff}
+#correctionBox::before{content:"🐶 汪汪巡逻队检查站";display:block;font-weight:800;color:#1e90ff;margin-bottom:8px}
+footer::before{content:"🚁 超级飞侠送达 · "}
