@@ -1672,7 +1672,7 @@ function saveRecord(){
 }
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function highlightEnglish(word){return escapeHtml(word).replace(/[aeiou]/gi,letter=>`<em class="vowel-mark">${letter}</em>`);}
+function highlightEnglish(word){return escapeHtml(word);}
 function normalizeIpa(ipa){return String(ipa||'').replace(/\((.)\)/g,'$1').replace(/ɹ/g,'r').replace(/oʊ/g,'əʊ').replace(/ɛ/g,'e').replace(/ɚ/g,'ə(r)').replace(/ɝ/g,'ɜː(r)').replace(/\./g,'').replace(/\s+/g,'');}
 function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeɛæɑɒɔʊuʌəɜɐɚ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
 // 这里是“拼读词块”，不是机械音节切分：优先保留可对应音素的字母组合；
@@ -1690,7 +1690,7 @@ const PHONICS_WORD_OVERRIDES={
   suddenly:{parts:['sud','den','ly'],hint:'双写 nn 表示前一音节短元音；结尾 ly 单独作词尾。'},
   favourite:{parts:['fav','our','ite'],hint:'多音节词含弱读；以完整音标为准，不按每个元音逐一读。'}
 };
-function phonicsUnitsHtml(part){const source=String(part||''),lower=source.toLowerCase(),units=[];let index=0;while(index<source.length){const group=PHONICS_RED_GROUPS.find(item=>lower.startsWith(item,index));if(group){units.push('<em class="phonics-red-group">'+escapeHtml(source.slice(index,index+group.length))+'</em>');index+=group.length;continue;}const char=source[index];units.push(/[aeiouy]/i.test(char)?'<em class="vowel-mark">'+escapeHtml(char)+'</em>':escapeHtml(char));index++;}return units.join('');}
+function phonicsUnitsHtml(part){const source=String(part||''),lower=source.toLowerCase(),units=[];let index=0;while(index<source.length){const group=PHONICS_RED_GROUPS.find(item=>lower.startsWith(item,index));if(group){units.push('<em class="phonics-red-group">'+escapeHtml(source.slice(index,index+group.length))+'</em>');index+=group.length;continue;}const char=source[index];units.push(escapeHtml(char));index++;}return units.join('');}
 function phonicsBlockHtml(part){const source=String(part||''),lower=source.toLowerCase();let index=0,result='';while(index<source.length){const group=PHONICS_RED_GROUPS.find(item=>lower.startsWith(item,index));if(group){result+='<em class="phonics-red-group">'+escapeHtml(source.slice(index,index+group.length))+'</em>';index+=group.length;continue;}const char=source[index];result+=escapeHtml(char);index++;}return result;}
 function phonicsBreakdownHtml(word){const key=norm(String(word||"")),bank=window.kidData?.chunks;if(bank&&Object.hasOwn(bank,key)){let i=0;return bank[key].map(([letters])=>{const part=String(word).trim().replace(/\s+/g," ").slice(i,i+letters.length);i+=letters.length;return letters==="/"?"&nbsp;":phonicsBlockHtml(part)}).join('').replaceAll('<span class="phonics-separator"> · </span>/<span class="phonics-separator"> · </span>','<span class="phrase-separator"> / </span>')}const normalized=norm(String(word||'')),override=PHONICS_WORD_OVERRIDES[normalized];if(override)return override.parts.map(phonicsBlockHtml).join('');return String(word||'').trim().split(/\s+/).filter(Boolean).map(phonicsUnitsHtml).join(' ')||escapeHtml(word);}
 function phonicsRuleHint(word,ipa,fallback=''){const key=norm(String(word||'')),bank=window.kidData?.hints;if(bank&&Object.hasOwn(bank,key))return bank[key];return PHONICS_WORD_OVERRIDES[key]?.hint||(key.includes(' ')?'先分词听，再连起来读。':'先听整词，再跟读。')}
