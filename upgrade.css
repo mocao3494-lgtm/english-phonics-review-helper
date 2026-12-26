@@ -184,3 +184,5 @@ header::before{content:none!important}
 .fix-row button{border-radius:999px;padding:10px 18px;font-size:16px}
 .fix-msg{font-size:16px;font-weight:700}
 @media(max-width:560px){.fix-word{font-size:30px}.fix-input{font-size:20px}#starBadge{font-size:15px;padding:5px 12px}}
+
+.chip-ipa{font-size:.72em;color:#546e7a;font-weight:600}
