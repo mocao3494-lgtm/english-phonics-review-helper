@@ -1677,7 +1677,7 @@ function normalizeIpa(ipa){return String(ipa||'').replace(/\((.)\)/g,'$1').repla
 function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeɛæɑɒɔʊuʌəɜɐɚ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
 // 这里是“拼读词块”，不是机械音节切分：优先保留可对应音素的字母组合；
 // 少数不规则或多音节课程词明确写出词块，避免把 Wednesday 一类词误导成逐字读。
-const PHONICS_RED_GROUPS=['ture','tion','sion','cian','igh','air','ear','are','ure','tch','dge','shr','thr','sch','spl','spr','str','scr','squ','bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
+const PHONICS_RED_GROUPS=['ture','tion','sion','cian','igh','air','ear','are','ure','tch','dge','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
 const PHONICS_WORD_OVERRIDES={
   wednesday:{parts:['Wed','nes','day'],hint:'例外词：第一个 d 不发音；整体按音标 /ˈwenzdeɪ/ 读，不逐字拼。'},
   treasure:{parts:['tr','ea','sure'],hint:'ea 在本词读 /e/；结尾 sure 弱读为 /ʒə/，以整词音标为准。'},
