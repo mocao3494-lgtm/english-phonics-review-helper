@@ -453,7 +453,7 @@ function save(){
   saveAutomaticBackup();
   localStorage.setItem(KEY,JSON.stringify(data));queueCloudPush();
 }
-const DRAFT_KEY='phonics-helper-draft-v1';function childName(){return String(data.profile?.childName||'').trim();}function saveDraft(){const {target}=currentPlan();sessionStorage.setItem(DRAFT_KEY,JSON.stringify({date:target,errors:$('errorWords').value,khan:'',letterErrors:letterErrorsFromDom()}));}function clearDraft(){sessionStorage.removeItem(DRAFT_KEY);}function renderDiagnostics(){const box=$('diagnosticContent');if(!box)return;const plans=allMasterPlans().map(x=>x.date).filter(Boolean).sort(),build=document.documentElement.dataset.build||'未知';box.textContent=`网页版本：${build}｜学习记录：${data.records.length} 天｜课程覆盖至：${plans.at(-1)||'未设置'}｜手动导出：${data.lastBackupAt||'尚未导出'}｜本机自动保留：${data.autoBackupCount||0} 份。`;}
+const DRAFT_KEY='phonics-helper-draft-v1';function childName(){return String(data.profile?.childName||'').trim();}function saveDraft(){const {target}=currentPlan();localStorage.setItem(DRAFT_KEY,JSON.stringify({date:target,errors:$('errorWords').value,khan:'',letterErrors:letterErrorsFromDom()}));}function clearDraft(){localStorage.removeItem(DRAFT_KEY);try{sessionStorage.removeItem(DRAFT_KEY);}catch{}}function renderDiagnostics(){const box=$('diagnosticContent');if(!box)return;const plans=allMasterPlans().map(x=>x.date).filter(Boolean).sort(),build=document.documentElement.dataset.build||'未知';box.textContent=`网页版本：${build}｜学习记录：${data.records.length} 天｜课程覆盖至：${plans.at(-1)||'未设置'}｜手动导出：${data.lastBackupAt||'尚未导出'}｜本机自动保留：${data.autoBackupCount||0} 份。`;}
 let englishVoices=[];
 let activePronunciationAudio=null;
 const pronunciationAudioCache=new Map();
@@ -1461,26 +1461,44 @@ function wrongLettersHtml(word,indices){
   const set=new Set(indices||[]),all=set.has(-1);
   return [...String(word)].map((ch,i)=>(all||set.has(i))?'<span style="color:#d32f2f;font-weight:700">'+escapeHtml(ch)+'</span>':escapeHtml(ch)).join('');
 }
-function showCorrectionLoop(errors,letterErrors){
+function showCorrectionLoop(errors,letterErrors,gradeDate){
   const box=document.getElementById('correctionLoop');if(!box)return;
   if(!errors.length){box.hidden=true;box.innerHTML='';return;}
   box.hidden=false;
+  const date=gradeDate||realToday();
   const _counts=allErrorCounts();errors=[...errors].sort((a,b)=>(_counts[norm(b)]||0)-(_counts[norm(a)]||0));const detail=errors.map(w=>{const idx=(letterErrors||{})[norm(w)]||[];const letters=idx.includes(-1)?'整词':idx.map(i=>String(w)[i]).filter(Boolean).join('、');return {w,idx,letters};});
   box.innerHTML='<details><summary><h3 style="display:inline">❌ 本次错词（点开看）</h3></summary>'+
-    '<div id="wrongDetail">'+detail.map(d=>{const it=itemFor(d.w,allMetas());return '<div data-speak="'+escapeHtml(d.w)+'" style="cursor:pointer"><div class="wd-word">'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div><div class="wd-meta">'+highlightIpa(it.ipa||fallbackCourseIpa(d.w))+' '+escapeHtml(it.gloss||'')+'</div><div class="wd-phonics">'+phonicsBreakdownHtml(d.w)+'</div></div>'}).join('')+'</div>'+
+    '<div id="wrongDetail">'+detail.map(d=>{const it=itemFor(d.w,allMetas());const hint=wrongPhonemeHint(d.w,d.idx);return '<div data-speak="'+escapeHtml(d.w)+'" style="cursor:pointer"><div class="wd-word">'+wrongLettersHtml(d.w,d.idx)+' <span class="help">错：'+escapeHtml(d.letters||'未点字母')+'</span></div><div class="wd-meta">'+highlightIpa(it.ipa||fallbackCourseIpa(d.w))+' '+escapeHtml(it.gloss||'')+'</div><div class="wd-phonics">'+phonicsBreakdownHtml(d.w)+'</div>'+(hint?'<div class="wd-phonics">🔑 '+hint+'</div>':'')+'</div>'}).join('')+'</div>'+
     '<p><button type="button" id="copyWrongRich">复制错词（带红字）</button> <button type="button" id="copyWrongPlain">复制纯文本</button></p>'+
-    '<details><summary>当场订正（点开）</summary>'+errors.map(w=>'<label class="correction-choice"><input type="checkbox" class="loop-done"> <b class="phonics-word">'+phonicsBreakdownHtml(w)+'</b> <button type="button" class="speak-word" data-speak="'+escapeHtml(w)+'" aria-label="朗读 '+escapeHtml(w)+'">🔊</button></label>').join('')+
+    '<details open><summary>✏️ 一键订正练习：看一遍 → 遮住写 → 检查（写对得 ⭐1）</summary><div id="fixPractice">'+detail.map((d,n)=>{const it=itemFor(d.w,allMetas());const hint=wrongPhonemeHint(d.w,d.idx);const got=starLedgerHas('fix:'+date+':'+norm(d.w));return '<div class="fix-card'+(got?' done':'')+'" data-fix-card="'+n+'"><div class="fix-word phonics-word">'+phonicsBreakdownHtml(d.w)+'</div><div class="fix-hint">'+highlightIpa(it.ipa||fallbackCourseIpa(d.w))+' '+escapeHtml(it.gloss||'')+(hint?'<br>🔑 '+hint:'')+'</div><div class="fix-row"><button type="button" class="secondary compact" data-fix-cover="'+n+'">🙈 遮住写一写</button><input class="fix-input" data-fix-input="'+n+'" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写这个词" aria-label="订正默写 '+escapeHtml(d.w)+'"><button type="button" class="primary compact" data-fix-check="'+n+'">检查</button><span class="fix-msg" data-fix-msg="'+n+'">'+(got?'✅ 已订正 ⭐+1':'')+'</span></div></div>'}).join('')+'</div>'+
     '<p class="help" id="loopProgress"></p></details>';
   const plain=detail.map(d=>d.w+'（错：'+(d.letters||'未点字母')+'）').join('\n');
   const html=detail.map(d=>wrongLettersHtml(d.w,d.idx)+'（错：'+escapeHtml(d.letters||'未点字母')+'）').join('<br>');
   const copyRich=document.getElementById('copyWrongRich'),copyPlain=document.getElementById('copyWrongPlain');
   if(copyPlain)copyPlain.onclick=async()=>{try{await navigator.clipboard.writeText(plain);showActionToast('已复制错词纯文本。');}catch(e){prompt('复制下面内容：',plain);}};
   if(copyRich)copyRich.onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);showActionToast('已复制错词，粘贴到微信/WPS会保留红字。');}catch(e){try{await navigator.clipboard.writeText(plain);showActionToast('此浏览器不支持带格式复制，已复制纯文本。');}catch(_){prompt('复制下面内容：',plain);}}};
-  const update=()=>{const all=box.querySelectorAll('.loop-done'),done=[...all].filter(x=>x.checked).length;const p=document.getElementById('loopProgress');if(p)p.textContent=done===all.length?'全部订正完成，今天辛苦了！':'已订正 '+done+' / '+all.length;};
-  box.querySelectorAll('.loop-done').forEach(x=>x.onchange=update);update();
+  const update=()=>{const cards=box.querySelectorAll('.fix-card'),done=[...cards].filter(x=>x.classList.contains('done')).length;const p=document.getElementById('loopProgress');if(p)p.textContent=done===cards.length?'🎉 全部订正完成，星星到账！':'已订正 '+done+' / '+cards.length;};
+  detail.forEach((d,n)=>{
+    const card=box.querySelector('[data-fix-card="'+n+'"]'),input=box.querySelector('[data-fix-input="'+n+'"]'),msg=box.querySelector('[data-fix-msg="'+n+'"]');
+    box.querySelector('[data-fix-cover="'+n+'"]').onclick=()=>{card.classList.toggle('covered');input.focus();};
+    const check=()=>{
+      if(norm(input.value)===norm(d.w)){
+        card.classList.remove('covered');card.classList.add('done');input.classList.remove('bad');
+        const fresh=awardStars('fix:'+date+':'+norm(d.w),1);
+        msg.textContent=fresh?'✅ 写对啦 ⭐+1':'✅ 写对啦（这颗星已领过）';
+      }else{
+        input.classList.add('bad');
+        msg.textContent='再想想：错的是 '+(d.letters||'这个词')+'，看上面的 🔑 提示再写一次。';
+      }
+      update();
+    };
+    box.querySelector('[data-fix-check="'+n+'"]').onclick=check;
+    input.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
+  });
+  update();
   box.scrollIntoView({behavior:'smooth',block:'center'});
 }
-function renderLatestWrong(){const r=[...(data.records||[])].filter(x=>x.errors&&x.errors.length).sort((a,b)=>b.date.localeCompare(a.date))[0];if(r)showCorrectionLoop(r.errors,r.letterErrors||{});}
+function renderLatestWrong(){const r=[...(data.records||[])].filter(x=>x.errors&&x.errors.length).sort((a,b)=>b.date.localeCompare(a.date))[0];if(r)showCorrectionLoop(r.errors,r.letterErrors||{},r.date);}
 function render(){rebuildWordState();renderWeakCombos();renderCourseProgress();const {target,list}=currentPlan(),next=nextPlan(); const dailyRecord=currentDailyRecord(target,list); const last=data.records.at(-1); const ws=weakness(); const targetFocus=masterPlanFor(target)?.focus||''; const rec=khanRecommendation(ws,targetFocus);
   renderCorrectionPicker();renderPendingCorrections();renderPasteList();renderCurriculumManager();renderCustomWordsManager();renderDaySchedule();renderRestToggles();renderStudyShiftHint();
   ['plan'].forEach(id=>$(id).classList.remove('hidden'));
@@ -1668,7 +1686,7 @@ function saveRecord(){
   data.records.push(record);data.records.sort((a,b)=>a.date.localeCompare(b.date));invalidateUncorrectedFuturePlans(date);rebuildWordState();
   // 保存下一次清单；明天录入批改结果后，系统就知道哪些词实际参与过默写。
   record.nextPlan=planForDate(plus(date,1));
-  clearDraft();save();render();const next=nextPlan(),health=planHealth(next.target,next.list);if(!health.ok){alert(`已保存今天的错词，但下一次清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用该清单。`);return;}const nextCard=$('nextPasteCard');if(nextCard){nextCard.open=true;setTimeout(()=>nextCard.scrollIntoView({behavior:'smooth',block:'center'}),80);}const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;showCorrectionLoop(errors,letterErrors);showActionToast(`已保存 ${date}：错词 ${errors.length} 个；已生成 ${next.target} 的 ${next.list.length} 个待默写单词，现在可直接复制。`,backupDue?'导出备份':'',backupDue?()=>$('exportData').click():undefined);
+  clearDraft();save();render();const next=nextPlan(),health=planHealth(next.target,next.list);if(!health.ok){alert(`已保存今天的错词，但下一次清单校验未通过：缺少 ${health.missing.join('、')||'固定新词'}。请不要使用该清单。`);return;}const nextCard=$('nextPasteCard');if(nextCard){nextCard.open=true;setTimeout(()=>nextCard.scrollIntoView({behavior:'smooth',block:'center'}),80);}const backupDue=!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000;const starGain=errors.length===0&&reviewedWords.length?awardStars('grade:'+date,3):0;showCorrectionLoop(errors,letterErrors,date);showActionToast(`已保存 ${date}：错词 ${errors.length} 个${starGain?'，全对 ⭐+'+starGain:''}；已生成 ${next.target} 的 ${next.list.length} 个待默写单词，现在可直接复制。`,backupDue?'导出备份':'',backupDue?()=>$('exportData').click():undefined);
 }
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1695,7 +1713,7 @@ function phonicsBlockHtml(part){const source=String(part||''),lower=source.toLow
 function phonicsBreakdownHtml(word){const key=norm(String(word||"")),bank=window.kidData?.chunks;if(bank&&Object.hasOwn(bank,key)){let i=0;return bank[key].map(([letters])=>{const part=String(word).trim().replace(/\s+/g," ").slice(i,i+letters.length);i+=letters.length;return letters==="/"?"&nbsp;":phonicsBlockHtml(part)}).join('').replaceAll('<span class="phonics-separator"> · </span>/<span class="phonics-separator"> · </span>','<span class="phrase-separator"> / </span>')}const normalized=norm(String(word||'')),override=PHONICS_WORD_OVERRIDES[normalized];if(override)return override.parts.map(phonicsBlockHtml).join('');return String(word||'').trim().split(/\s+/).filter(Boolean).map(phonicsUnitsHtml).join(' ')||escapeHtml(word);}
 function phonicsRuleHint(word,ipa,fallback=''){const key=norm(String(word||'')),bank=window.kidData?.hints;if(bank&&Object.hasOwn(bank,key))return bank[key];return PHONICS_WORD_OVERRIDES[key]?.hint||(key.includes(' ')?'先分词听，再连起来读。':'先听整词，再跟读。')}
 function correctionWords(){return [...document.querySelectorAll('#correctionWords input:checked')].map(x=>norm(x.value));}
-function draftForDate(date){try{const draft=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null');return draft?.date===date?draft:null;}catch{return null;}}
+function draftForDate(date){try{const draft=JSON.parse(localStorage.getItem(DRAFT_KEY)||sessionStorage.getItem(DRAFT_KEY)||'null');return draft?.date===date?draft:null;}catch{return null;}}
 function normalizeLetterErrors(value){const result={};if(!value||typeof value!=='object')return result;Object.entries(value).forEach(([word,indices])=>{const clean=[...new Set((Array.isArray(indices)?indices:[]).map(Number).filter(Number.isInteger))];if(clean.length)result[norm(word)]=clean;});return result;}
 function letterErrorsFromDom(){const result={};document.querySelectorAll('#correctionWords [data-letter-all]').forEach(all=>{const word=norm(all.dataset.letterAll);if(all.classList.contains('is-wrong')){result[word]=[-1];return;}const indices=[...document.querySelectorAll('#correctionWords [data-letter-word]')].filter(button=>norm(button.dataset.letterWord)===word&&button.classList.contains('is-wrong')).map(button=>+button.dataset.letterIndex).filter(Number.isInteger);if(indices.length)result[word]=[...new Set(indices)];});return result;}
 function letterPickerHtml(word,indices,previewOnly){const selected=new Set(indices||[]),all=selected.has(-1),disabled=previewOnly?'disabled':'',chars=[...word];const chips=chars.map((character,index)=>{const space=/\s/.test(character),active=all||selected.has(index);return '<button type="button" class="letter-chip '+(space?'space-chip ':'')+(active?'is-wrong':'')+'" data-letter-word="'+escapeHtml(norm(word))+'" data-letter-index="'+index+'" '+disabled+' aria-pressed="'+active+'">'+(space?'空格':escapeHtml(character))+'</button>';}).join('');return '<div class="letter-picker"><span class="letter-picker-title">点孩子写错、漏写或顺序错误的字母：</span><span class="letter-chips">'+chips+'</span><button type="button" class="letter-all '+(all?'is-wrong':'')+'" data-letter-all="'+escapeHtml(norm(word))+'" '+disabled+'>整词不会</button></div>';}
@@ -1931,7 +1949,7 @@ function fill(){
   const now=reviewMode&&queryDate?queryDate:(selectedDate||realToday()); selectedDate=now; $('studyDate').value=now;const customDate=$('customWordsDate');if(customDate&&!customDate.value)customDate.value=plus(now,1);const postponeSource=$('postponeSourceDate'),postponeActual=$('postponeActualDate');if(postponeSource&&!postponeSource.value)postponeSource.value=now;if(postponeActual&&!postponeActual.value)postponeActual.value=now;
   const existing=data.records.find(r=>r.date===now);
   if(existing){$('errorWords').value=formatItems(existing.errorItems?.length?existing.errorItems:existing.errors);}
-  else {const draft=(()=>{try{return JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null')}catch{return null}})();$('errorWords').value=draft?.date===now?draft.errors||'':'';}
+  else {const draft=(()=>{try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||sessionStorage.getItem(DRAFT_KEY)||'null')}catch{return null}})();$('errorWords').value=draft?.date===now?draft.errors||'':'';}
   fillMasterPlan();
   const t=data.tests||{};$('comboScore').value=t.combo||'';$('decodeScore').value=t.decode||'';$('magicScore').value=t.magic||'';$('syllableScore').value=t.syllable||'';updateMasterPlanHint();render();
   if(reviewMode)setTimeout(()=>$('correctionBox').scrollIntoView({behavior:'smooth',block:'start'}),250);
@@ -2024,6 +2042,96 @@ document.addEventListener('click',e=>{const detail=e.target.closest('[data-dicti
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker 注册失败：',err)));
 }
+
+// ===== 216：星星真计数 + 错字母音素提示 + 备份防丢条 =====
+function starState(){
+  if(!data.stars||typeof data.stars!=='object'||Array.isArray(data.stars))data.stars={total:0,ledger:{}};
+  if(!Number.isFinite(data.stars.total))data.stars.total=0;
+  if(!data.stars.ledger||typeof data.stars.ledger!=='object'||Array.isArray(data.stars.ledger))data.stars.ledger={};
+  return data.stars;
+}
+function starLedgerHas(key){return Object.hasOwn(starState().ledger,key);}
+function updateStarBadge(pop){
+  const badge=$('starBadge');if(!badge)return;
+  badge.textContent='⭐ '+starState().total;
+  if(pop){badge.classList.remove('pop');void badge.offsetWidth;badge.classList.add('pop');}
+}
+function awardStars(key,count){
+  const stars=starState();
+  if(Object.hasOwn(stars.ledger,key))return 0;
+  stars.ledger[key]=count;stars.total+=count;
+  save();updateStarBadge(true);
+  return count;
+}
+const ARP_TO_IPA={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw:'aʊ',ay:'aɪ',oy:'ɔɪ',uw:'uː',uh:'ʊ',ax:'ə',ey:'eɪ',jh:'dʒ',ch:'tʃ',sh:'ʃ',zh:'ʒ',th:'θ',dh:'ð',ng:'ŋ',y:'j'};
+function chunkSoundIpa(letters,sound,wordEnd){
+  return String(sound||'').trim().split(/\s+/).filter(Boolean).map(token=>{
+    if(token==='aa')return /r$/.test(String(sound).trim())?'ɑː':'ɒ';
+    if(token==='er')return wordEnd?'ə(r)':'ɜː(r)';
+    if(token==='r'&&/\b(aa|ao)\b/.test(String(sound)))return '(r)';
+    return ARP_TO_IPA[token]||token;
+  }).join('');
+}
+// 错字母音素提示：定位错字母所在的字母组合，给出该组合在本词的发音（48音标英式）。
+function wrongPhonemeHint(word,indices){
+  const key=norm(String(word||'')),chunks=window.kidData?.chunks?.[key];
+  const idx=(indices||[]).filter(i=>Number.isInteger(i)&&i>=0);
+  if(!chunks){
+    const rule=phonicsRuleHint(word,'');
+    return idx.length?'错的字母是 <b>'+escapeHtml(idx.map(i=>String(word)[i]).filter(Boolean).join('、'))+'</b>。'+escapeHtml(rule):'';
+  }
+  let pos=0;const spans=chunks.map(([letters,sound])=>{const start=pos;pos+=letters==='/'?1:letters.length;return {letters,sound,start,end:pos};});
+  const hit=idx.length?spans.filter(sp=>sp.letters!=='/'&&idx.some(i=>i>=sp.start&&i<sp.end)):spans.filter(sp=>sp.letters!=='/');
+  const seen=new Set(),parts=[];
+  hit.forEach(sp=>{
+    const ipa=chunkSoundIpa(sp.letters,sp.sound,sp.end>=key.length);
+    const label=sp.letters+' 发 /'+ipa+'/';
+    if(!seen.has(label)){seen.add(label);parts.push('<b>'+escapeHtml(sp.letters)+'</b> 发 /'+escapeHtml(ipa)+'/');}
+  });
+  return parts.length?parts.join('，')+'，记住这个组合再写。':'';
+}
+function renderBackupBar(){
+  const bar=$('backupBar');if(!bar)return;
+  const backups=autoBackups(),days=(data.records||[]).length;
+  const lastSave=data.localSavedAt?syncTimeText(data.localSavedAt):'';
+  const backupDue=days>0&&(!data.lastBackupAt||Date.now()-new Date(data.lastBackupAt).getTime()>7*86400000);
+  const recoverable=!days&&backups.some(b=>(b.payload.records||[]).length);
+  bar.classList.toggle('warn',!!(recoverable||backupDue));
+  let text;
+  if(recoverable){
+    const best=backups.find(b=>(b.payload.records||[]).length);
+    text='⚠️ 本机批改记录是空的，但自动备份里有 '+(best.payload.records||[]).length+' 天记录（'+syncTimeText(best.at)+'）。点“恢复自动备份”找回；如果换了浏览器/链接，请用原来那个打开。';
+  }else if(days){
+    text='🛡️ 已保存批改 '+days+' 天'+(lastSave?'，最近保存 '+lastSave:'')+'；本机自动保留 '+backups.length+' 份备份。'+(backupDue?'已超过 7 天没导出备份，建议导出一份存到微信/WPS。':'');
+  }else{
+    text='🛡️ 批改保存后会自动留备份；换手机前记得导出备份再导入。';
+  }
+  bar.innerHTML='<span class="bb-text">'+escapeHtml(text)+'</span>'+
+    (recoverable?'<button type="button" class="primary compact" id="bbRestore">恢复自动备份</button>':'')+
+    '<button type="button" class="secondary compact" id="bbExport">导出备份</button>'+
+    '<button type="button" class="secondary compact" id="bbImport">导入备份</button>'+
+    (backups.length&&!recoverable?'<button type="button" class="secondary compact" id="bbAll">查看自动备份</button>':'');
+  $('bbExport').onclick=()=>$('exportData').click();
+  $('bbImport').onclick=()=>$('importData').click();
+  const restore=$('bbRestore');
+  if(restore)restore.onclick=()=>{
+    const best=autoBackups().find(b=>(b.payload.records||[]).length);if(!best)return;
+    if(!confirm('恢复 '+syncTimeText(best.at)+' 的自动备份（'+(best.payload.records||[]).length+' 天记录）吗？'))return;
+    saveAutomaticBackup();data=normalizeBackup(best.payload);selectedDate=realToday();save();fill();renderLatestWrong();showSaveToast('已恢复自动备份，批改记录回来了。');
+  };
+  const all=$('bbAll');
+  if(all)all.onclick=()=>{
+    if(!advancedShown)$('toggleAdvanced').click();
+    $('autoBackups')?.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+}
+const _render216=render;
+render=function(){_render216();updateStarBadge();renderBackupBar();};
+const _save216=save;
+save=function(){_save216();renderBackupBar();};
+starState();updateStarBadge();renderBackupBar();
+if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+
 try{fill();renderLatestWrong();setupCloudSync();}catch(err){
   console.error(err);
 $('studyDate').value=reviewMode&&queryDate?queryDate:realToday();

@@ -159,3 +159,28 @@ header::before{content:"⭐ 0";position:absolute;right:16px;top:14px;background:
 #quickNav button:nth-child(4)::before{content:"🏆"}
 .card{border-radius:28px!important}
 .word-chips>*{font-size:21px!important;padding:12px 16px!important}
+
+/* 216: 星星真计数徽章（替代写死的 header::before） */
+header{position:relative}
+header::before{content:none!important}
+#starBadge{position:absolute;right:16px;top:14px;background:#ffd93d;color:#7a5200;font-weight:800;border-radius:999px;padding:6px 16px;font-size:17px;box-shadow:0 3px 0 #d9a400}
+#starBadge.pop{animation:starPop .5s ease}
+@keyframes starPop{40%{transform:scale(1.25) rotate(-4deg)}}
+/* 216: 备份防丢条 */
+.backup-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#e3f4ff;border:2px solid #7ec8ff;border-radius:16px;padding:10px 14px;margin:10px 0;font-size:15px;color:#14508c}
+.backup-bar.warn{background:#fff3cd;border-color:#ffca28;color:#6d4c00}
+.backup-bar .bb-text{flex:1 1 220px;line-height:1.55}
+.backup-bar button{border-radius:999px;padding:8px 16px;font-size:15px}
+/* 216: 错词一键订正练习 */
+.fix-card{background:#fff;border:2px solid #ffe082;border-bottom:4px solid #ffe082;border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.fix-card.done{border-color:#a5d6a7;background:#f1f8e9}
+.fix-word{font-size:34px;letter-spacing:1px;font-weight:700}
+.fix-card.covered .fix-word{filter:blur(9px);user-select:none}
+.fix-hint{font-size:16px;color:#546e7a;line-height:1.6;margin:4px 0}
+.fix-hint b{color:#d32f2f}
+.fix-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.fix-input{flex:1 1 160px;font-size:22px;padding:10px 14px;border:2px solid #7ec8ff;border-radius:14px;min-width:0}
+.fix-input.bad{border-color:#e53935;background:#fff5f5}
+.fix-row button{border-radius:999px;padding:10px 18px;font-size:16px}
+.fix-msg{font-size:16px;font-weight:700}
+@media(max-width:560px){.fix-word{font-size:30px}.fix-input{font-size:20px}#starBadge{font-size:15px;padding:5px 12px}}
