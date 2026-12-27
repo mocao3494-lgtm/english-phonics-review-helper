@@ -1,4 +1,4 @@
-const CACHE='phonics-helper-v87';
+const CACHE='phonics-helper-v88';
 const APP_SHELL=[
   './',
   './index.html',
@@ -7,7 +7,7 @@ const APP_SHELL=[
   './ui-20261115-37.css',
   './manifest.webmanifest',
   './icon.svg',
-  './master-plan-20261115-35.js',
+  './master-plan-20261115-35.js','./next-stage-plan.js',
   './learned-vocabulary.js',
   './mastery-baseline.js',
   './planner.js',

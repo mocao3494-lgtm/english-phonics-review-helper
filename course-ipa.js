@@ -7,3 +7,8 @@ window.COURSE_GLOSS={"bus": "公共汽车，巴士", "book": "书，书籍，著
 Object.assign(window.COURSE_IPA,{"diet":"/ˈdaɪət/","community centre":"/kəˈmjuːnəti ˈsentə(r)/","excited":"/ɪkˈsaɪtɪd/","where":"/weə(r)/","six":"/sɪks/","nine":"/naɪn/"});
 Object.assign(window.COURSE_POS,{"diet":"n.","community centre":"phr.","excited":"adj.","where":"adv.","six":"num.","nine":"num."});
 Object.assign(window.COURSE_GLOSS,{"diet":"饮食；日常饮食","community centre":"社区中心","excited":"兴奋的；激动的","where":"在哪里；哪里","six":"六","nine":"九"});
+
+// 下一阶段补齐（Power Up 1级教材词表）：what/help
+Object.assign(window.COURSE_IPA,{"what":"/wɒt/","help":"/help/"});
+Object.assign(window.COURSE_POS,{"what":"pron.","help":"v."});
+Object.assign(window.COURSE_GLOSS,{"what":"什么","help":"救命；帮我"});
