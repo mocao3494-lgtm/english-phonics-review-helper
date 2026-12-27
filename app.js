@@ -1227,6 +1227,7 @@ function normalizePos(pos){
   const map={noun:'n.',verb:'v.',adjective:'adj.',adverb:'adv.',preposition:'prep.',pronoun:'pron.',conjunction:'conj.',determiner:'det.',phrase:'phr.',interjection:'int.',numeral:'num.',auxiliary:'aux.',modal:'modal'};
   return String(pos||'').toLowerCase().split(/[&、,，/]/).map(x=>{x=x.trim().replace(/\.$/,'');return map[x]||(x?x+'.':'')}).filter(Boolean).join('&');
 }
+function posCn(pos){const map={'n.':'名词','v.':'动词','adj.':'形容词','adv.':'副词','pron.':'代词','phr.':'短语','num.':'数词','prep.':'介词','conj.':'连词','det.':'限定词','int.':'感叹词','aux.':'助动词','modal':'情态动词'};return normalizePos(pos).split('&').map(x=>map[x]?x+map[x]:x).join('&');}
 function cleanGloss(gloss){
   const g=String(gloss||'').trim();
   if(!g||g.startsWith('请按教材核对'))return '';
@@ -1847,7 +1848,7 @@ function dictationSheetHtml(target,list){
   const chunks=[];for(let i=0;i<list.length;i+=30)chunks.push(list.slice(i,i+30));
   if(!chunks.length)chunks.push([]);
   const [yy,mm,dd]=target.split('-');const printDate=`${yy}年${+mm}月${+dd}日`;
-  const cell=(x,n)=>{if(!x)return '<td class="num"></td><td class="blk"></td>';const d=itemFor(x.word,metas);return `<td class="num">${n}</td><td class="blk"><div class="write"></div><div class="cue"><span class="ipa">${escapeHtml(d.ipa||'')}</span> <span class="pos">${escapeHtml(d.pos||'')}</span> ${escapeHtml(d.gloss||'')}</div></td>`;};
+  const cell=(x,n)=>{if(!x)return '<td class="num"></td><td class="blk"></td>';const d=itemFor(x.word,metas);return `<td class="num">${n}</td><td class="blk"><div class="write"></div><div class="cue"><span class="ipa">${escapeHtml(d.ipa||'')}</span> <span class="pos">${escapeHtml(posCn(d.pos))}</span> ${escapeHtml(d.gloss||'')}</div></td>`;};
   const pages=chunks.map((part,pageIndex)=>{
     let rows='';
     for(let r=0;r<15;r++){const li=r,ri=r+15;rows+=`<tr>${cell(part[li],pageIndex*30+li+1)}${cell(part[ri],pageIndex*30+ri+1)}</tr>`;}
@@ -1876,7 +1877,7 @@ function exportWorksheet(){
   const chunks=[]; for(let i=0;i<list.length;i+=16)chunks.push(list.slice(i,i+16));
   const pad=(arr,n)=>[...arr,...Array(Math.max(0,n-arr.length)).fill(null)];
   const pages=chunks.map((part,pageIndex)=>{
-    const rows=pad(part,16).map((x,i)=>x?(()=>{const d=itemFor(x.word,metas);return `<tr><td>${pageIndex*16+i+1}</td><td class="write"></td><td>${escapeHtml(d.ipa)}</td><td>${escapeHtml(d.pos||'')}</td><td>${escapeHtml(d.gloss)}</td></tr>`})():`<tr><td>${pageIndex*16+i+1}</td><td class="write"></td><td></td><td></td><td></td></tr>`).join('');
+    const rows=pad(part,16).map((x,i)=>x?(()=>{const d=itemFor(x.word,metas);return `<tr><td>${pageIndex*16+i+1}</td><td class="write"></td><td>${escapeHtml(d.ipa)}</td><td>${escapeHtml(posCn(d.pos))}</td><td>${escapeHtml(d.gloss)}</td></tr>`})():`<tr><td>${pageIndex*16+i+1}</td><td class="write"></td><td></td><td></td><td></td></tr>`).join('');
     const qr=pageIndex===0?`<div class="qr"><img src="${qrImageUrl(correctionUrl)}" alt="扫码批改二维码"><small>写完扫码<br>勾选错词并保存</small></div>`:'';
     return `<section class="paper"><header><div class="badge">ABC<br><small>拼读默写</small></div><div class="paper-title">英语默写</div><div class="fields"><div>时________　得分________</div><div>班________　姓名________</div></div>${qr}</header><p class="tip">请根据“音标 / 文”写出英文；完成后，口头圈其中的字母组合和音素。</p><table><thead><tr><th>序号</th><th>英文</th><th>音标</th><th>词性</th><th>中文</th></tr></thead><tbody>${rows}</tbody></table><footer>日期：${target}　　第 ${pageIndex+1} / ${chunks.length} 页${pageIndex===0?`　扫码地址：${escapeHtml(correctionUrl)}`:''}</footer></section>`;
   }).join('');
