@@ -186,3 +186,10 @@ header::before{content:none!important}
 @media(max-width:560px){.fix-word{font-size:30px}.fix-input{font-size:20px}#starBadge{font-size:15px;padding:5px 12px}}
 
 .chip-ipa{font-size:.72em;color:#546e7a;font-weight:600}
+
+/* 220: 判错反馈修复——此前去绿规则 button:not(.primary){background:#e3f4ff!important} 盖掉了 .is-wrong 红底，点击生效却看不见 */
+#correctionWords .letter-chip,#correctionWords .letter-all{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .12s,transform .12s}
+#correctionWords .letter-chip:active,#correctionWords .letter-all:active{transform:scale(.93)}
+#correctionWords .letter-chip.is-wrong,#correctionWords .letter-all.is-wrong{background:#e53935!important;color:#fff!important;border:2px solid #b71c1c!important;box-shadow:0 3px 0 #b71c1c!important}
+#correctionWords .correction-choice[data-status="wrong"]{background:#fff3f0!important;border:2px solid #e57373!important}
+#correctionWords .auto-status-wrong{background:#e53935!important;color:#fff!important;font-weight:800}
