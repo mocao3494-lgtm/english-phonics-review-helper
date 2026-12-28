@@ -1019,22 +1019,26 @@ function freezeIssuedPlan(date,list,source){
   data.printedPlans[date]=cloneItems(list);
   return cloneItems(list);
 }
-// 2026-12-28 纸面第1页（家长照片确认）：此前已发单被后续保存/失效重算覆盖，
-// 批改第6、7、11个与纸面 donkey、longest、kangaroo 对不上。按纸面前20词恢复顺序，
-// 其余词沿用当前清单顺序补在后面，总数不变，并冻结为已发单，之后不再重算。
-const PAPER_20261228_PAGE1=['report','puddles','splashing','blowing','kicking','donkey','longest','panda','bounce','brilliant','kangaroo','joey','brother','island','grandmother','delicious','tuesday','gas','nine','look after'];
+// 2026-12-28 纸面三页（家长照片确认）：240 只恢复了第1页前20词并冻结，
+// 第2、3页（21-60）仍是重算顺序。按纸面全60词恢复并覆盖那份错误已发单；
+// 已保存批改记录时不改历史。恢复后冻结，之后不再重算。
+const PAPER_20261228=['report','puddles','splashing','blowing','kicking','donkey','longest','panda','bounce','brilliant','kangaroo','joey','brother','island','grandmother','delicious','tuesday','gas','nine','look after','picture','reading','zebra','towel','losing','present','wake up','thinner','trunks','crayon','prettiest','running','grandma','bone','circle','vacuum','write an email','symbol','share','superhero','read a comic','drink','take a photo','centre','naughtiest','eye','curlier','hero','machines','race','moving','curly','climbing','seven o\'clock','glass','model','play basketball','pouch','thursday','hurry up'];
 function recoverPaper20261228(date,candidate){
   if(date!=='2026-12-28'||!candidate?.length)return null;
   if(data.records.some(r=>r.date===date&&!r.seed))return null;
   const words=candidate.map(x=>norm(typeof x==='string'?x:x.word||''));
-  if(words.slice(0,5).join('|')!==PAPER_20261228_PAGE1.slice(0,5).join('|'))return null;
-  if(words.slice(0,20).join('|')===PAPER_20261228_PAGE1.join('|'))return freezeIssuedPlan(date,candidate,'paper-20261228');
+  if(words.slice(0,5).join('|')!==PAPER_20261228.slice(0,5).join('|'))return null;
+  if(words.join('|')===PAPER_20261228.join('|'))return freezeIssuedPlan(date,candidate,'paper-20261228');
   const byWord=new Map(candidate.map(x=>[norm(typeof x==='string'?x:x.word||''),x]));
-  const paper=PAPER_20261228_PAGE1.map(word=>byWord.has(word)?cloneItems([byWord.get(word)])[0]:{word,tag:'默写纸'});
-  const paperSet=new Set(PAPER_20261228_PAGE1);
+  const paper=PAPER_20261228.map(word=>byWord.has(word)?cloneItems([byWord.get(word)])[0]:{word,tag:'默写纸'});
+  const paperSet=new Set(PAPER_20261228);
   const rest=candidate.filter(x=>!paperSet.has(norm(typeof x==='string'?x:x.word||'')));
-  const recovered=[...paper,...cloneItems(rest).slice(0,Math.max(0,candidate.length-paper.length))];
-  return freezeIssuedPlan(date,recovered,'paper-recovery-20261228');
+  const recovered=[...paper,...cloneItems(rest)].slice(0,Math.max(candidate.length,paper.length));
+  data.issuedPlans=data.issuedPlans&&typeof data.issuedPlans==='object'&&!Array.isArray(data.issuedPlans)?data.issuedPlans:{};
+  data.issuedPlans[date]={items:cloneItems(recovered),issuedAt:new Date().toISOString(),source:'paper-recovery-20261228'};
+  data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
+  data.printedPlans[date]=cloneItems(recovered);
+  return cloneItems(recovered);
 }
 function storedPlanFor(date){
   const r=data.records.find(x=>x.date===date);
@@ -1075,7 +1079,10 @@ function invalidateUncorrectedFuturePlans(fromDate){
 }
 function planForDate(date){
   const issued=issuedPlanFor(date);
-  if(issued)return issued;
+  if(issued){
+    const recoveredIssued=recoverPaper20261228(date,issued);
+    return recoveredIssued||issued;
+  }
   const recovered=recoverPaper20261228(date,data.printedPlans?.[date]?.length?data.printedPlans[date]:data.records.find(r=>plus(r.date,1)===date)?.nextPlan);
   if(recovered)return recovered;
   const actual=storedPlanFor(date);
