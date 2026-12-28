@@ -1772,11 +1772,20 @@ function latestErrorDate(word){
   const historical=historicalErrors()[target]?.lastDate||'';
   return recordDate>historical?recordDate:historical;
 }
+// 默写纸双栏按列编号（左栏1-10、右栏11-20，每页20词）；批改按纸面横读顺序呈现（1、11、2、12…），序号显示纸面原号，家长照纸逐行核对不用跳行。底层清单顺序不变，保存/打印仍用原顺序。
+function printSheetOrder(items){
+  const out=[];
+  for(let start=0;start<items.length;start+=20){
+    const part=items.slice(start,start+20);
+    for(let r=0;r<10;r++){if(part[r])out.push(part[r]);if(part[r+10])out.push(part[r+10]);}
+  }
+  return out;
+}
 function sortCorrectionItems(items){
   const mode=$('correctionSort')?.value||'original',counts=allErrorCounts();
   if(mode==='errors')return [...items].sort((a,b)=>(counts[norm(b.word)]||0)-(counts[norm(a.word)]||0)||String(a.word).localeCompare(String(b.word)));
   if(mode==='recent')return [...items].sort((a,b)=>latestErrorDate(b.word).localeCompare(latestErrorDate(a.word))||(counts[norm(b.word)]||0)-(counts[norm(a.word)]||0));
-  return items;
+  return printSheetOrder(items);
 }
 function automaticCorrectionStatus(word,date,existing){const key=norm(word),errors=new Set((existing?.errors||[]).map(norm));if(errors.has(key))return 'wrong';const count=allErrorCounts()[key]||0,state=rebuildWordState()[key];if(count>=2||(state?.errors>0&&state.lastReviewed!==date))return 'unfamiliar';return 'known';}
 function updateWordErrorState(word,date,existing){const key=norm(word),hasError=!!letterErrorsFromDom()[key]?.length,input=[...document.querySelectorAll('#correctionWords input[data-correction-word]')].find(item=>norm(item.dataset.correctionWord)===key);if(input)input.checked=hasError;const status=hasError?'wrong':automaticCorrectionStatus(key,date,existing),card=input?.closest('.correction-choice');card?.setAttribute('data-status',status);const badge=card?.querySelector('.auto-status');if(badge){badge.className='auto-status auto-status-'+status;badge.textContent={known:'会了',unfamiliar:'不熟',wrong:'错了'}[status];}}
@@ -1845,7 +1854,7 @@ function publicPageUrl(date,items=[]){
 }
 function qrImageUrl(url){return `https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=8&bgcolor=ffffff&color=000000&format=png&data=${encodeURIComponent(url)}`;}
 
-// 打印默写纸：借鉴英语音标APP导出双栏版式适配默写——左右各10词一页20词(60词三页)、按行编号与批改顺序一致(左1右2、左3右4…)，英文留空四线三格(红基线)书写，行高28.2mm、线距4.4mm书写宽敞，每词外框加粗加深，音标+词性+中文在书写格下方作提示；表头只留日期，四边0.1英寸(2.5mm)表宽205mm。
+// 打印默写纸：借鉴英语音标APP导出双栏版式适配默写——左右各10词一页20词(60词三页)、按列编号(左栏1-10、右栏11-20)，批改区按纸面横读顺序(1、11、2、12…)呈现，英文留空四线三格(红基线)书写，行高28.2mm、线距4.4mm书写宽敞，每词外框加粗加深，音标+词性+中文在书写格下方作提示；表头只留日期，四边0.1英寸(2.5mm)表宽205mm。
 function dictationSheetHtml(target,list){
   const metas=allMetas();
   const chunks=[];for(let i=0;i<list.length;i+=20)chunks.push(list.slice(i,i+20));
@@ -1854,7 +1863,7 @@ function dictationSheetHtml(target,list){
   const cell=(x,n)=>{if(!x)return '<td class="num"></td><td class="blk"></td>';const d=itemFor(x.word,metas);return `<td class="num">${n}</td><td class="blk"><div class="write"><i></i><i></i><i class="base"></i><i></i></div><div class="cue"><span class="ipa">${escapeHtml(d.ipa||'')}</span> <span class="pos">${escapeHtml(posCn(d.pos))}</span> ${escapeHtml(d.gloss||'')}</div></td>`;};
   const pages=chunks.map((part,pageIndex)=>{
     let rows='';
-    for(let r=0;r<10;r++){const li=r*2,ri=r*2+1;rows+=`<tr>${cell(part[li],pageIndex*20+li+1)}${cell(part[ri],pageIndex*20+ri+1)}</tr>`;}
+    for(let r=0;r<10;r++){const li=r,ri=r+10;rows+=`<tr>${cell(part[li],pageIndex*20+li+1)}${cell(part[ri],pageIndex*20+ri+1)}</tr>`;}
     return `<section class="paper"><div class="date">${printDate}</div><table><colgroup><col style="width:5mm"><col style="width:97.5mm"><col style="width:5mm"><col style="width:97.5mm"></colgroup><tbody>${rows}</tbody></table><div class="pageno">${pageIndex+1}</div></section>`;
   }).join('');
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><title>默写纸 ${target}</title><style>@page{size:A4 portrait;margin:0}:root{color-scheme:only light}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;forced-color-adjust:none}html,body{background:#fff!important;color:#000!important}body{margin:0;font-family:'Songti SC','SimSun','Microsoft YaHei',serif;color:#000}.paper{position:relative;background:#fff!important;color:#000!important;width:210mm;height:296.5mm;page-break-after:always;break-after:page;overflow:hidden}.paper:last-child{page-break-after:auto;break-after:auto}.date{position:absolute;left:0;right:0;top:2.5mm;text-align:center;font-size:13pt;line-height:1}table{position:absolute;left:2.5mm;top:8.8mm;width:205mm;border-collapse:collapse;table-layout:fixed;background:#fff!important}td{background:#fff!important;color:#000!important;border:1.6pt solid #46657f;padding:0;vertical-align:top}td.num{text-align:center;vertical-align:middle;font-size:11pt;border-right:.5pt solid #c3ccd4}td.blk{height:28.2mm;border-left:.5pt solid #c3ccd4}.write{position:relative;height:18.4mm;background:#fff!important}.write i{position:absolute;left:.2mm;right:.2mm;border-top:.6pt solid #8fb0c4}.write i:nth-child(1){top:3mm}.write i:nth-child(2){top:7.4mm}.write i.base{top:11.8mm;border-top:1.4pt solid #d32f2f}.write i:nth-child(4){top:16.2mm}.cue{padding:.2mm .5mm 0;text-align:center;font-size:13.5pt;line-height:4.8mm}.cue .ipa{font-size:14pt}.cue .pos{color:#333}.pageno{position:absolute;left:0;right:0;bottom:1.2mm;text-align:center;font-size:9pt}@media screen{body{background:#ddd!important}.paper{background:#fff!important;margin:6mm auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}}@media print{html,body,.paper,table,td{background:#fff!important;color:#000!important}}</style></head><body>${pages}</body></html>`;
