@@ -509,7 +509,7 @@ function normalizeBackup(candidate){
     return {...record,date:record.date,newWords:words(record.newWords),errors:words(record.errors),nextNewWords:words(record.nextNewWords),reviewedWords:words(record.reviewedWords),newItems:Array.isArray(record.newItems)?record.newItems:[],errorItems:Array.isArray(record.errorItems)?record.errorItems:[],nextNewItems:Array.isArray(record.nextNewItems)?record.nextNewItems:[],dictationItems:Array.isArray(record.dictationItems)?record.dictationItems:[],nextPlan:Array.isArray(record.nextPlan)?record.nextPlan:[]};
   });
   const customWords=Array.isArray(candidate.customWords)?candidate.customWords.filter(x=>x&&typeof x.word==='string').map(x=>({...x,word:norm(x.word)})).filter(x=>x.word):[];
-  return {...candidate,backupVersion:2,records,tests:candidate.tests&&typeof candidate.tests==='object'&&!Array.isArray(candidate.tests)?candidate.tests:{},customWords,printedPlans:candidate.printedPlans&&typeof candidate.printedPlans==='object'&&!Array.isArray(candidate.printedPlans)?candidate.printedPlans:{},wordState:{},historicalSeedVersion:candidate.historicalSeedVersion||'imported-backup-v1'};
+  return {...candidate,backupVersion:2,records,tests:candidate.tests&&typeof candidate.tests==='object'&&!Array.isArray(candidate.tests)?candidate.tests:{},customWords,printedPlans:candidate.printedPlans&&typeof candidate.printedPlans==='object'&&!Array.isArray(candidate.printedPlans)?candidate.printedPlans:{},issuedPlans:candidate.issuedPlans&&typeof candidate.issuedPlans==='object'&&!Array.isArray(candidate.issuedPlans)?candidate.issuedPlans:{},wordState:{},historicalSeedVersion:candidate.historicalSeedVersion||'imported-backup-v1'};
 }
 function parseEntries(text){return text.split(/[\n,，]/).map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split('|').map(x=>x.trim());return {word:norm(parts[0]),gloss:parts[1]||'',ipa:parts[2]||''}}).filter(x=>x.word)}
 function parseLines(text){return parseEntries(text).map(x=>x.word)}
@@ -644,7 +644,7 @@ function cleanOversizeUnreviewedPlans(){
   const completed=new Set((data.records||[]).filter(record=>!record.seed).map(record=>record.date));
   data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
   Object.keys(data.printedPlans).forEach(date=>{
-    if(!completed.has(date))data.printedPlans[date]=baseDictationItems(date,data.printedPlans[date]);
+    if(!completed.has(date)&&!data.issuedPlans?.[date]?.items?.length)data.printedPlans[date]=baseDictationItems(date,data.printedPlans[date]);
   });
   data.planCacheCleanVersion=PLAN_CACHE_CLEAN_VERSION;
   localStorage.setItem(KEY,JSON.stringify(data));
@@ -1000,6 +1000,42 @@ const hasRequiredNewWords=(date,items)=>{
   const set=new Set((items||[]).map(x=>norm(typeof x==='string'?x:x.word)));
   return required.every(word=>set.has(word));
 };
+
+// 已发单（打印/复制/导出时首次冻结）不可变：之后保存前一天批改、改课程、加词、
+// 失效重算都不能覆盖或删除它，批改严格按已发单的序号词序，与纸面逐项对应。
+// printedPlans 只是预览冻结，可被失效重算；issuedPlans 才是纸面依据。
+function issuedPlanFor(date){
+  const issued=data.issuedPlans?.[date];
+  const items=Array.isArray(issued)?issued:issued?.items;
+  return items?.length?cloneItems(items):null;
+}
+function freezeIssuedPlan(date,list,source){
+  if(!date||!list?.length)return issuedPlanFor(date);
+  data.issuedPlans=data.issuedPlans&&typeof data.issuedPlans==='object'&&!Array.isArray(data.issuedPlans)?data.issuedPlans:{};
+  const existing=issuedPlanFor(date);
+  if(existing)return existing;
+  data.issuedPlans[date]={items:cloneItems(list),issuedAt:new Date().toISOString(),source:source||'print'};
+  data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
+  data.printedPlans[date]=cloneItems(list);
+  return cloneItems(list);
+}
+// 2026-12-28 纸面第1页（家长照片确认）：此前已发单被后续保存/失效重算覆盖，
+// 批改第6、7、11个与纸面 donkey、longest、kangaroo 对不上。按纸面前20词恢复顺序，
+// 其余词沿用当前清单顺序补在后面，总数不变，并冻结为已发单，之后不再重算。
+const PAPER_20261228_PAGE1=['report','puddles','splashing','blowing','kicking','donkey','longest','panda','bounce','brilliant','kangaroo','joey','brother','island','grandmother','delicious','tuesday','gas','nine','look after'];
+function recoverPaper20261228(date,candidate){
+  if(date!=='2026-12-28'||!candidate?.length)return null;
+  if(data.records.some(r=>r.date===date&&!r.seed))return null;
+  const words=candidate.map(x=>norm(typeof x==='string'?x:x.word||''));
+  if(words.slice(0,5).join('|')!==PAPER_20261228_PAGE1.slice(0,5).join('|'))return null;
+  if(words.slice(0,20).join('|')===PAPER_20261228_PAGE1.join('|'))return freezeIssuedPlan(date,candidate,'paper-20261228');
+  const byWord=new Map(candidate.map(x=>[norm(typeof x==='string'?x:x.word||''),x]));
+  const paper=PAPER_20261228_PAGE1.map(word=>byWord.has(word)?cloneItems([byWord.get(word)])[0]:{word,tag:'默写纸'});
+  const paperSet=new Set(PAPER_20261228_PAGE1);
+  const rest=candidate.filter(x=>!paperSet.has(norm(typeof x==='string'?x:x.word||'')));
+  const recovered=[...paper,...cloneItems(rest).slice(0,Math.max(0,candidate.length-paper.length))];
+  return freezeIssuedPlan(date,recovered,'paper-recovery-20261228');
+}
 function storedPlanFor(date){
   const r=data.records.find(x=>x.date===date);
   if(r?.dictationItems?.length)return cloneItems(r.dictationItems);
@@ -1010,7 +1046,7 @@ function storedPlanFor(date){
 function currentPlan(){
   const target=reviewMode&&queryDate?queryDate:(selectedDate||realToday());
   if(reviewMode&&queryItems.length)return {target,list:cloneItems(queryItems)};
-  if(!dayPreference(target).dictate)return {target,list:[]};
+  if(!dayPreference(target).dictate&&!issuedPlanFor(target))return {target,list:[]};
   const actual=dictationItemsFor(target);
   if(actual.length)return {target,list:actual};
   const frozen=storedPlanFor(target);
@@ -1029,7 +1065,8 @@ function invalidateUncorrectedPlansFrom(fromDate){
   // 已保存的批改记录不动，避免改写已完成的默写历史。
   const completed=new Set(data.records.filter(r=>!r.seed).map(r=>r.date));
   Object.keys(data.printedPlans||{}).forEach(date=>{
-    if(date>=fromDate&&!completed.has(date))delete data.printedPlans[date];
+    // 已发单（已打印到纸面）绝不失效重算，否则批改会与纸面错位。
+    if(date>=fromDate&&!completed.has(date)&&!issuedPlanFor(date))delete data.printedPlans[date];
   });
 }
 function invalidateUncorrectedFuturePlans(fromDate){
@@ -1037,13 +1074,17 @@ function invalidateUncorrectedFuturePlans(fromDate){
   invalidateUncorrectedPlansFrom(plus(fromDate,1));
 }
 function planForDate(date){
+  const issued=issuedPlanFor(date);
+  if(issued)return issued;
+  const recovered=recoverPaper20261228(date,data.printedPlans?.[date]?.length?data.printedPlans[date]:data.records.find(r=>plus(r.date,1)===date)?.nextPlan);
+  if(recovered)return recovered;
   const actual=storedPlanFor(date);
   if(actual)return actual;
-  // 已打印/已发出的清单为准：批改顺序必须与默写纸完全一致，不再按新状态重算换序。
-  // 课程或家长新增词变动时 invalidateUncorrectedPlansFrom 会先删掉这份冻结清单。
   if(data.printedPlans?.[date]?.length)return cloneItems(data.printedPlans[date]);
   if(!dayPreference(date).dictate)return [];
   const fresh=buildPlan(date).list;
+  const recoveredFresh=recoverPaper20261228(date,fresh);
+  if(recoveredFresh)return recoveredFresh;
   const previous=data.records.find(r=>plus(r.date,1)===date)?.nextPlan;
   for(const saved of [data.printedPlans?.[date],previous]){
     if(!saved?.length||saved.length!==fresh.length)continue;
@@ -1085,6 +1126,7 @@ function planHealth(date,list){
   const words=list.map(x=>norm(typeof x==='string'?x:x.word)),present=new Set(words);
   const duplicates=words.filter((w,i)=>words.indexOf(w)!==i);
   if(!dayPreference(date).dictate&&!list.length)return {ok:true,missing:[],duplicates,note:"不默写"};
+  if(issuedPlanFor(date))return {ok:!duplicates.length,missing:[],duplicates,note:'已发单以纸面为准，保留原单'};
   if(storedPlanFor(date))return {ok:!duplicates.length,missing:[],duplicates,note:'历史批改，保留原单'};
   const source=sourceMasterPlans(),scheduled=allMasterPlans(source);
   const key=x=>norm(x.word||x);
@@ -1480,8 +1522,7 @@ async function copyNextPasteWords(){
     return;
   }
   // 点击复制即冻结这份排序；第二天批改页、打印作业和复制文本读取同一份清单。
-  data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
-  data.printedPlans[next.target]=cloneItems(next.list);
+  freezeIssuedPlan(next.target,next.list,'copy');
   save();
   return copyTextFrom('nextPasteWordList','请先保存当天批改结果，再复制下一次待默写词。','已复制下一次待默写词；明天批改会保持完全相同的顺序。');
 }
@@ -1717,7 +1758,7 @@ function saveRecord(){
   const newWords=newItems.map(x=>x.word),errors=errorItems.map(x=>x.word),nextNewWords=nextNewItems.map(x=>x.word);
   if(!dictationItems.length&&!newWords.length&&!errors.length){alert('当前没有可保存的默写词，请先确认学习日期。');return}
   // 当天打印过的清单就是当天实默写池；这样扫码勾错或手工录后，所有正确词都会进入下一轮线。
-  data.printedPlans[date]=cloneItems(dictationItems);
+  if(!issuedPlanFor(date))data.printedPlans[date]=cloneItems(dictationItems);
   const reviewedWords=dictationItems.map(x=>norm(x.word));
   const previousGrade=data.records.find(r=>r.date===date);
   const deferredCourseWords=previousGrade?(previousGrade.deferredCourseWords||[]):
@@ -1861,21 +1902,20 @@ function dictationSheetHtml(target,list){
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><title>默写纸 ${target}</title><style>@page{size:A4 portrait;margin:0}:root{color-scheme:only light}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;forced-color-adjust:none}html,body{background:#fff!important;color:#000!important}body{margin:0;font-family:'Songti SC','SimSun','Microsoft YaHei',serif;color:#000}.paper{position:relative;background:#fff!important;color:#000!important;width:210mm;height:296.5mm;page-break-after:always;break-after:page;overflow:hidden}.paper:last-child{page-break-after:auto;break-after:auto}.date{position:absolute;left:0;right:0;top:2.5mm;text-align:center;font-size:13pt;line-height:1}table{position:absolute;left:2.5mm;top:8.8mm;width:205mm;border-collapse:collapse;table-layout:fixed;background:#fff!important}td{background:#fff!important;color:#000!important;border:1.6pt solid #46657f;padding:0;vertical-align:top}td.num{text-align:center;vertical-align:middle;font-size:11pt;border-right:.5pt solid #c3ccd4}td.blk{height:28.2mm;border-left:.5pt solid #c3ccd4}.write{position:relative;height:18.4mm;background:#fff!important}.write i{position:absolute;left:.2mm;right:.2mm;border-top:.6pt solid #8fb0c4}.write i:nth-child(1){top:3mm}.write i:nth-child(2){top:7.4mm}.write i.base{top:11.8mm;border-top:1.4pt solid #d32f2f}.write i:nth-child(4){top:16.2mm}.cue{padding:.2mm .5mm 0;text-align:center;font-size:13.5pt;line-height:4.8mm}.cue .ipa{font-size:14pt}.cue .pos{color:#333}.pageno{position:absolute;left:0;right:0;bottom:1.2mm;text-align:center;font-size:9pt}@media screen{body{background:#ddd!important}.paper{background:#fff!important;margin:6mm auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}}@media print{html,body,.paper,table,td{background:#fff!important;color:#000!important}}</style></head><body>${pages}</body></html>`;
 }
 function printDictationSheet(){
-  const {target,list}=currentPlan();
+  const plan=currentPlan(),target=plan.target;
+  const list=freezeIssuedPlan(target,plan.list,'print')||plan.list;
   if(!list.length){alert('今天没有默写词（休息日或清单未生成），不用打印。');return;}
-  data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
-  data.printedPlans[target]=cloneItems(list);save();
+  save();
   const win=window.open('','_blank');
   if(!win){alert('浏览器拦了新页面，请允许弹出窗口后再点打印。');return;}
   win.document.write(dictationSheetHtml(target,list));win.document.close();win.focus();
   setTimeout(()=>win.print(),600);
 }
 function exportWorksheet(){
-  const {target,list}=nextPlan();
+  const next=nextPlan(),target=next.target;
+  const list=freezeIssuedPlan(target,next.list,'export')||next.list;
   if(!list.length){alert('请先保存一“今天录入”，再导出作业。');return;}
-  // 导出即冻结本次40词；二码批改页将读取同一份清单。
-  data.printedPlans=data.printedPlans&&typeof data.printedPlans==='object'?data.printedPlans:{};
-  data.printedPlans[target]=cloneItems(list);save();
+  save();
   const metas=allMetas();
   const correctionUrl=publicPageUrl(target,list);
   const chunks=[]; for(let i=0;i<list.length;i+=16)chunks.push(list.slice(i,i+16));
