@@ -183,7 +183,7 @@ async function lookup(word){
   const match=rows.find(r=>r[0]===key)||rows.find(r=>norm(r[0])===key)
   if(!match)return false
   const [name,phonetic,cn,en,pos,exchange,frequency]=match
-  return {name,ipa:phonetic?'/'+phonetic.replaceAll("'",'ˈ').replaceAll(':','ː')+'/':'',
+  return {name,ipa:localIpa(key)||(phonetic?normalizeIpa('/'+phonetic.replaceAll("'",'ˈ').replaceAll(':','ː')+'/'):'') ,
     gloss:cn.replaceAll('\\n','\n'),definition:en.replaceAll('\\n','\n'),
     pos:pos||cn.match(/^[a-z]{1,5}\./)?.[0]||'',exchange,frequency:Number(frequency)>0?frequency:''}
 }
@@ -266,7 +266,8 @@ document.addEventListener('close',stopReading,true)
 
 window.kidBrief=brief;window.kidCue=focusLine;
 const {phones,examples}=window.kidData
-const ipaMap={aa:'ɑ',ae:'æ',ah:'ʌ',ax:'ə',ao:'ɔː',aw:'aʊ',ay:'aɪ',ch:'tʃ',dh:'ð',eh:'e',er:'ə(r)',ey:'eɪ',ih:'ɪ',iy:'iː',jh:'dʒ',ng:'ŋ',ow:'əʊ',oy:'ɔɪ',sh:'ʃ',th:'θ',uh:'ʊ',uw:'uː',zh:'ʒ',g:'ɡ',y:'j'}
+const ipaMap={aa:'ɒ',ae:'æ',ah:'ʌ',ax:'ə',ao:'ɔː',aw:'aʊ',ay:'aɪ',ch:'tʃ',dh:'ð',eh:'e',er:'ə(r)',ey:'eɪ',ih:'ɪ',iy:'iː',jh:'dʒ',ng:'ŋ',ow:'əʊ',oy:'ɔɪ',sh:'ʃ',th:'θ',uh:'ʊ',uw:'uː',zh:'ʒ',g:'ɡ',y:'j'}
+function soundCodesIpa(codes,stressed=false){return codes.map((c,i)=>{if(c==='aa'&&codes[i+1]==='r')return 'ɑː';if(c==='ao'&&codes[i+1]==='r')return 'ɔː';if(c==='r'&&['aa','ao'].includes(codes[i-1]))return '(r)';if(c==='er')return stressed&&i===codes.indexOf('er')?'ɜː(r)':'ə(r)';return ipaMap[c]||c}).join('')}
 const cues={
   clown:'cl 连读 /kl/，ow 读 /aʊ/，最后用鼻音 /n/ 收尾。',
   energy:'分三拍读 en · er · gy，重音在第一拍。这里的 g 读 /dʒ/。',
@@ -301,7 +302,7 @@ function focusLine(w){
   if(Object.hasOwn(window.kidData.hints,w))return window.kidData.hints[w]
   if(w.includes(' '))return '按空格分开读，再把短语连起来。'
   const match=groups.find(([sp,ph,words])=>words.split(' ').includes(w)&&w.includes(sp))
-  return match?match[0]+' 在这里读 /'+match[1].split(' ').map(c=>ipaMap[c]||c).join('')+'/。':phonicsRuleHint(w,itemFor(w,allMetas()).ipa,'先慢读，再把各个音连起来。')
+  return match?match[0]+' 在这里读 /'+soundCodesIpa(match[1].split(' '),['ir','ur'].includes(match[0]))+'/。':phonicsRuleHint(w,itemFor(w,allMetas()).ipa,'先慢读，再把各个音连起来。')
 }
 function brief(w,cn){
   const own=data.customWords?.find(x=>norm(x.word)===w)?.gloss
@@ -327,7 +328,7 @@ function relatives(w){
   const [sp,ph,words]=group
   const others=words.split(' ').filter(x=>x!==w&&matches(x,sp,ph)).sort((a,b)=>Number(known.has(b))-Number(known.has(a))).slice(0,3)
   if(!others.length)return ''
-  return '<h3>一起拼 · '+sp+' /'+ph.split(' ').map(x=>ipaMap[x]||x).join('')+'/</h3><div class="practiceBar">'+others.map(x=>voice(x)).join('')+'</div>'
+  return '<h3>一起拼 · '+sp+' /'+soundCodesIpa(ph.split(' '),['ir','ur'].includes(sp))+'/</h3><div class="practiceBar">'+others.map(x=>voice(x)).join('')+'</div>'
 }
 const displayNames=Object.fromEntries([...window.MASTER_DAILY_PLAN.flatMap(day=>day.words),...learnedVocabulary()].map(x=>[norm(x.word),x.word]))
 function practice(w,detail,r){
@@ -337,13 +338,13 @@ function practice(w,detail,r){
   let offset=0
   const wordHtml=pieces?pieces.map(([letters,sound])=>letters==='/'?(offset++,' / '):'<button type="button" class="piece" data-piece="'+sound+'">'+phonicsBlockHtml(rawName.slice(offset,(offset+=letters.length)))+'</button>').join(''):phonicsBreakdownHtml(w)
   const stressed=/\b(earth|turn|thursday|nurse|curly|curlier|first|third|bird|girl|worst|thirsty|shirt|purple|circus|burn|work|homework|herbivores)\b/.test(w)
-  const sounds=codes?codes.map((c,index)=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+(c==='er'&&stressed&&index===codes.indexOf('er')?'ɝ':ipaMap[c]||c)+'/</button>').join(''):''
+  const sounds=codes?codes.map((c,index)=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+soundCodesIpa([c],stressed&&index===codes.indexOf('er'))+'/</button>').join(''):''
   const cn=brief(w,detail.gloss&&!detail.gloss.startsWith('请按')?detail.gloss:r?.gloss)
   const ex=exampleRows(w)
   return '<div class="kidPractice"><div class="bigWord">'+wordHtml+'</div><p>'+e(focusLine(w))+'</p>'+
-    (sounds?'<small>美式分音 · 点字母块或音标听一听</small><div class="practiceBar">'+sounds+'</div>':'')+
+    (sounds?'<small>英式48音标分音 · 点字母块或音标听一听</small><div class="practiceBar">'+sounds+'</div>':'')+
     '<div class="practiceBar">'+(codes?'<button type="button" data-sequence="'+codes.join(' ')+'">逐音听</button>':'')+voice(w,'en-US','慢读',.57)+voice(w,'en-US','正常读',.95)+'</div>'+
-    '<div class="kidMeaning">'+(detail.ipa?ipaStatusHtml(w,detail.ipa):e(r?.ipa||''))+(cn?voice(cn,'zh-CN',cn):'')+'</div>'+
+    '<div class="kidMeaning">'+(detail.ipa?ipaStatusHtml(w,detail.ipa):e(normalizeIpa(r?.ipa||'')))+(cn?voice(cn,'zh-CN',cn):'')+'</div>'+
     (ex?'<h3>放进句子里</h3>'+ex:'')+relatives(w)+'</div>'
 }
 let currentAudio,run=0

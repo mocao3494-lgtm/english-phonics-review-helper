@@ -1213,7 +1213,8 @@ function looksLikeFullIpaForWord(word,value){
   // 5 个字母以上的词至少须有 3 个可见音素；短词仍允许 /ʌp/、/weɪk/ 这类完整 IPA。
   return letters.length<5||sounds.length>=3;
 }
-function cachedFullIpa(word){const cached=String(data.fullIpaCache?.[norm(word)]||'').trim();return looksLikeFullIpaForWord(word,cached)?cached:'';}
+function cachedFullIpa(word){const cached=normalizeIpa(String(data.fullIpaCache?.[norm(word)]||'').trim());return looksLikeFullIpaForWord(word,cached)?cached:'';}
+function localIpa(word){const key=norm(word),bare=key.replace(/[!?]+$/,'');return window.COURSE_IPA?.[key]||window.COURSE_IPA?.[bare]||WORD_INFO[key]?.[1]||WORD_INFO[bare]?.[1]||MANUAL_IPA_VARIANTS[key]?.uk||'';}
 const MANUAL_IPA_VARIANTS={
   clown:{us:'/klaʊn/',uk:'/klaʊn/'},'film star':{us:'/fɪlm stɑː/',uk:'/fɪlm stɑː/'},'pop star':{us:'/pɒp stɑː/',uk:'/pɒp stɑː/'},
   treasure:{us:'/ˈtreʒər/',uk:'/ˈtreʒə(r)/'},pirate:{us:'/ˈpaɪrət/',uk:'/ˈpaɪrət/'},dentist:{us:'/ˈdentɪst/',uk:'/ˈdentɪst/'},
@@ -1224,10 +1225,13 @@ const MANUAL_IPA_VARIANTS={
   doing:{us:'/ˈduːɪŋ/',uk:'/ˈduːɪŋ/'},wednesday:{us:'/ˈwenzdeɪ/',uk:'/ˈwenzdeɪ/'}
 };
 function ipaVariantsFor(word,fallback=''){
+  const local=localIpa(word);
+  if(local)return {us:'',uk:'',single:local,local:true};
   const key=norm(word),saved=data.ipaVariants?.[key]||{},manual=MANUAL_IPA_VARIANTS[key]||{};
-  const us=[saved.us,manual.us].find(value=>looksLikeFullIpaForWord(word,value))||'';
-  const uk=[saved.uk,manual.uk].find(value=>looksLikeFullIpaForWord(word,value))||'';
-  const single=[saved.single,cachedFullIpa(word),fallback].find(value=>looksLikeFullIpaForWord(word,value))||'';
+  const clean=value=>normalizeIpa(value||'');
+  const us=[saved.us,manual.us].map(clean).find(value=>looksLikeFullIpaForWord(word,value))||'';
+  const uk=[saved.uk,manual.uk].map(clean).find(value=>looksLikeFullIpaForWord(word,value))||'';
+  const single=[saved.single,cachedFullIpa(word),fallback].map(clean).find(value=>looksLikeFullIpaForWord(word,value))||'';
   return {us,uk,single};
 }
 function ipaStatusHtml(word,ipa){
@@ -1236,7 +1240,7 @@ function ipaStatusHtml(word,ipa){
   // 线上词典常只给一种地区版本；已有完整音标就直接展示，不能误写成另一版本“缺失”。
   if(variants.us)return '音标（美） '+highlightIpa(variants.us);
   if(variants.uk)return '音标（英） '+highlightIpa(variants.uk);
-  if(variants.single)return '音标（词典单一版本） '+highlightIpa(variants.single);
+  if(variants.single)return (variants.local?'音标 ':'音标（词典单一版本） ')+highlightIpa(variants.single);
   return (ipaRetryCounts.get(norm(word))||0)>=IPA_MAX_RETRIES?'完整音标暂未查到（刷新可重试）':'完整音标正在补齐…';
 }
 function syllableHint(word){
@@ -1250,14 +1254,14 @@ function compactDictionaryInfo(word,text){
   const ipa=(plain.match(/\/[a-zəɪʊɛæɑɒɔʌɜɚɡŋθðʃʒˈˌ.\-\s]+\//i)||[])[0]||'';
   const positions=[...new Set((plain.match(/\b(?:n|v|adj|adv|prep|pron|conj|det|aux|modal|abbr|num|art|int)\.?\b/gi)||[]).map(x=>x.replace(/\.$/,'').toLowerCase()))].slice(0,4).join('、');
   const gloss=(plain.match(/(?:n|v|adj|adv|prep|pron|conj|det|aux|modal|abbr|num|art|int)\.?\s*[^；;\n]{2,90}/i)||[])[0]||plain.slice(0,100);
-  return {ipa:looksLikeFullIpa(ipa)?ipa:'',pos:positions,gloss:gloss.replace(/\s+/g,' ').trim(),syllables:syllableHint(word),checkedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  return {ipa:looksLikeFullIpa(ipa)?normalizeIpa(ipa):'',pos:positions,gloss:gloss.replace(/\s+/g,' ').trim(),syllables:syllableHint(word),checkedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 
 // 离线兜底：用本地拼读块数据合成整词音标，任何已收录词都不再显示“正在补齐”。
 function synthIpaFromChunks(word){
   const key=norm(word),chunks=window.kidData?.chunks?.[key];
   if(!chunks)return '';
-  const map={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw:'aʊ',ay:'aɪ',oy:'ɔɪ',uw:'uː',uh:'ʊ',ax:'ə',ey:'eɪ',jh:'dʒ',ch:'tʃ',sh:'ʃ',zh:'ʒ',th:'θ',dh:'ð',ng:'ŋ',y:'j'};
+  const map={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw:'aʊ',ay:'aɪ',oy:'ɔɪ',uw:'uː',uh:'ʊ',ax:'ə',ey:'eɪ',jh:'dʒ',ch:'tʃ',sh:'ʃ',zh:'ʒ',th:'θ',dh:'ð',ng:'ŋ',y:'j',g:'ɡ'};
   let pos=0;const parts=[];
   for(const [letters,sound] of chunks){
     if(letters==='/'){parts.push(' ');pos+=1;continue;}
@@ -1297,11 +1301,11 @@ function itemFor(word, metas=[]){
   const course=learnedVocabulary().find(x=>norm(x.word||'')===norm(word))||{};
   const dictionary=data.dictionaryDetails?.[norm(word)]||{};
   const ids=ruleOf(word);
-  // 缓存/线上词典优先；历史课程项中的 ipa 可能只是组合提示，必须按完整词门槛校验。
-  const candidates=[window.COURSE_IPA?.[norm(word)],cachedFullIpa(word),dictionary.ipa,own.ipa,known[1],course.ipa,planned.ipa,synthIpaFromChunks(word)];
-  const ipa=candidates.find(candidate=>looksLikeFullIpaForWord(word,candidate))||'';
+  // 本地英式48音标是准绳；旧在线缓存（可能含 ɹ 等美式符号）不得覆盖教材/基础词数据。
+  const candidates=[localIpa(word),own.ipa,planned.ipa,course.ipa,cachedFullIpa(word),dictionary.ipa,synthIpaFromChunks(word)];
+  const ipa=normalizeIpa(candidates.find(candidate=>looksLikeFullIpaForWord(word,normalizeIpa(candidate)))||'');
   const chunk=planned.chunk||planned.ipa||known[2]||ids.map(id=>PATTERNS.find(p=>p.id===id)?.name).join('、')||'先圈元音/辅音词块';
-  return {word:norm(word),gloss:cleanGloss(own.gloss)||cleanGloss(planned.cn)||cleanGloss(known[0])||cleanGloss(course.gloss)||cleanGloss(window.COURSE_GLOSS?.[norm(word)])||cleanGloss(dictionary.gloss)||'请按教材核对中文',ipa,phonics:chunk,pos:window.COURSE_POS?.[norm(word)]||normalizePos(own.pos)||POS_INFO[norm(word)]||normalizePos(dictionary.pos)||'',syllables:dictionary.syllables||syllableHint(word)};
+  return {word:norm(word),gloss:cleanGloss(own.gloss)||cleanGloss(planned.cn)||cleanGloss(known[0])||cleanGloss(course.gloss)||cleanGloss(window.COURSE_GLOSS?.[norm(word)]||window.COURSE_GLOSS?.[norm(word).replace(/[!?]+$/,'')])||cleanGloss(dictionary.gloss)||'请按教材核对中文',ipa,phonics:chunk,pos:window.COURSE_POS?.[norm(word)]||window.COURSE_POS?.[norm(word).replace(/[!?]+$/,'')]||normalizePos(own.pos)||POS_INFO[norm(word)]||normalizePos(dictionary.pos)||'',syllables:dictionary.syllables||syllableHint(word)};
 }
 // 主词典偶尔会漏掉 weekday 等极常见词；这一小份课程基础词兜底只在两次线上查询都无结果时使用。
 // 采用英式 IPA，避免把“拼读提示”误显示为完整音标。
@@ -1311,14 +1315,14 @@ const COURSE_IPA_FALLBACK={
   'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/',
   'fattest':'/ˈfætɪst/','curlier':'/ˈkɜːliə(r)/','sweater':'/ˈswetə(r)/','naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
 };
-function fallbackCourseIpa(term){return window.COURSE_IPA?.[norm(term)]||COURSE_IPA_FALLBACK[norm(term)]||'';}
+function fallbackCourseIpa(term){return localIpa(term)||COURSE_IPA_FALLBACK[norm(term)]||'';}
 function ipaVariantsFromEntries(entries){
   const phonetics=(entries||[]).flatMap(entry=>[
     ...(entry?.phonetics||[]).map(item=>({ipa:item?.text||'',audio:item?.audio||''})),
     entry?.phonetic?{ipa:entry.phonetic,audio:''}:null
   ]).filter(Boolean).filter(item=>looksLikeFullIpa(item.ipa));
-  const pick=pattern=>phonetics.find(item=>pattern.test(String(item.audio||'')))?.ipa||'';
-  return {us:pick(/(?:[_-]us[_-]|us\.mp3|en-us)/i),uk:pick(/(?:[_-]uk[_-]|uk\.mp3|en-uk|_gb[_-]|gb\.mp3)/i),single:phonetics[0]?.ipa||''};
+  const pick=pattern=>normalizeIpa(phonetics.find(item=>pattern.test(String(item.audio||'')))?.ipa||'');
+  return {us:pick(/(?:[_-]us[_-]|us\.mp3|en-us)/i),uk:pick(/(?:[_-]uk[_-]|uk\.mp3|en-uk|_gb[_-]|gb\.mp3)/i),single:normalizeIpa(phonetics[0]?.ipa||'')};
 }
 async function fetchDictionaryIpaVariants(term){
   const parts=norm(term).split(' ').filter(Boolean);
@@ -1341,12 +1345,12 @@ async function fetchSecondaryDictionaryIpa(term){
     const payload=await response.json();
     const list=Array.isArray(payload)?payload:(payload?.entries||payload?.data||[]);
     const candidates=(Array.isArray(list)?list:[list]).flatMap(entry=>[entry?.phonetic,entry?.ipa,...(entry?.phonetics||[]).map(x=>typeof x==='string'?x:(x?.text||x?.ipa||''))]).filter(looksLikeFullIpa);
-    return candidates[0]||'';
+    return normalizeIpa(candidates[0]||'');
   }catch{return '';}
 }
 async function fetchDictionaryIpa(term){
   const variants=await fetchDictionaryIpaVariants(term);
-  return variants.us||variants.uk||variants.single||'';
+  return variants.uk||variants.single||variants.us||'';
 }
 async function lookupFullIpa(word){
   const parts=norm(word).split(' ').filter(Boolean);
@@ -1366,7 +1370,7 @@ async function lookupFullIpa(word){
 async function primeFullIpas(items){
   if(ipaLookupRunning||typeof fetch!=='function')return;
   const words=[...new Set((items||[]).map(item=>norm(typeof item==='string'?item:item.word||'')).filter(Boolean))]
-    .filter(word=>!window.COURSE_IPA?.[word]&&!data.ipaVariants?.[word]?.checked&&(ipaRetryCounts.get(word)||0)<IPA_MAX_RETRIES&&!MANUAL_IPA_VARIANTS[word]);
+    .filter(word=>!localIpa(word)&&!data.ipaVariants?.[word]?.checked&&(ipaRetryCounts.get(word)||0)<IPA_MAX_RETRIES&&!MANUAL_IPA_VARIANTS[word]);
   if(!words.length)return;
   ipaLookupRunning=true;let changed=false;const retries=[];
   try{
@@ -1376,7 +1380,7 @@ async function primeFullIpas(items){
       const found=await Promise.all(batch.map(async word=>[word,await fetchDictionaryIpaVariants(word)]));
       let batchChanged=false;
       found.forEach(([word,variants])=>{
-        const ipa=variants.us||variants.uk||variants.single||'';
+        const ipa=variants.uk||variants.single||variants.us||'';
         if(ipa){data.ipaVariants[word]={...variants,checked:true};data.fullIpaCache[word]=ipa;ipaRetryCounts.delete(word);changed=true;batchChanged=true;return;}
         const tries=(ipaRetryCounts.get(word)||0)+1;ipaRetryCounts.set(word,tries);
         if(tries<IPA_MAX_RETRIES)retries.push(word);
@@ -1727,7 +1731,7 @@ function renderCurriculumNotice(){
 function errorExportReport(){
   const counts=allErrorCounts(),metas=allMetas(),words=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   const analysis=letterErrorAnalysis();
-  const rows=words.map(([word,count],index)=>{const detail=itemFor(word,metas),last=latestErrorDate(word);return '<tr><td>'+ (index+1)+'</td><td>'+escapeHtml(word)+'</td><td>'+escapeHtml(detail.gloss||'')+'</td><td>'+escapeHtml(detail.ipa||'待自动补齐')+'</td><td>'+count+'</td><td>'+escapeHtml(last||'')+'</td></tr>';}).join('');
+  const rows=words.map(([word,count],index)=>{const detail=itemFor(word,metas),last=latestErrorDate(word);return '<tr><td>'+ (index+1)+'</td><td>'+escapeHtml(word)+'</td><td>'+escapeHtml(detail.gloss||'')+'</td><td>'+highlightIpa(detail.ipa||'')||'待自动补齐'+'</td><td>'+count+'</td><td>'+escapeHtml(last||'')+'</td></tr>';}).join('');
   const parts=analysis.topSegments?.map(item=>escapeHtml(item.part)+'（'+item.count+'次）').join('、')||'暂无具体字母记录';
   return '<h1>英语拼读错题清单</h1><p>导出日期：'+escapeHtml(realToday())+'。此清单只基于家长已保存的批改结果。</p><p><b>常错字母/组合：</b>'+parts+'</p><table border="1" cellspacing="0" cellpadding="7"><thead><tr><th>序号</th><th>英文</th><th>中文</th><th>音标</th><th>错误次数</th><th>最近错误</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
@@ -1780,8 +1784,8 @@ function saveRecord(){
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function highlightEnglish(word){return escapeHtml(word);}
-function normalizeIpa(ipa){return String(ipa||'').replace(/\((.)\)/g,'$1').replace(/ɹ/g,'r').replace(/oʊ/g,'əʊ').replace(/ɛ/g,'e').replace(/ɚ/g,'ə(r)').replace(/ɝ/g,'ɜː(r)').replace(/\./g,'').replace(/\s+/g,'');}
-function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeɛæɑɒɔʊuʌəɜɐɚ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
+function normalizeIpa(ipa){return String(ipa||'').trim().replace(/ә/g,'ə').replace(/\^/g,'ʌ').replace(/ɹ/g,'r').replace(/oʊ/g,'əʊ').replace(/ɛ/g,'e').replace(/ɚ/g,'ə(r)').replace(/ɝ/g,'ɜː(r)').replace(/ɐ/g,'ə').replace(/:/g,'ː').replace(/g/g,'ɡ').replace(/ər(?=\/)/g,'ə(r)').replace(/ɪr(?=\/)/g,'ɪə(r)').replace(/\./g,'').replace(/\s+/g,' ');}
+function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeæɑɒɔʊuʌəɜ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
 // 这里是“拼读词块”，不是机械音节切分：优先保留可对应音素的字母组合；
 // 少数不规则或多音节课程词明确写出词块，避免把 Wednesday 一类词误导成逐字读。
 const PHONICS_RED_GROUPS=['ture','tion','sion','cian','igh','air','ear','are','ure','tch','dge','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
@@ -1881,7 +1885,7 @@ async function addCustomWords(){
 }
 function renderCustomWordsManager(){
   const box=$('customWordsManager');if(!box)return;const words=data.customWords||[];
-  box.innerHTML=words.length?'<p class="manager-title">已加入的临时词（可删除或改日期）</p>'+words.map((x,i)=>'<div class="custom-word-row"><b>'+escapeHtml(x.word)+'</b><span>家长新增</span><small>'+escapeHtml(x.gloss||'中文待补充')+' ｜ '+escapeHtml(x.ipa||'音标待补充')+'</small><input type="date" data-custom-date="'+i+'" value="'+escapeHtml(x.addedDate||'')+'"><button type="button" class="danger compact" data-custom-delete="'+i+'">删除</button></div>').join(''):'';
+  box.innerHTML=words.length?'<p class="manager-title">已加入的临时词（可删除或改日期）</p>'+words.map((x,i)=>'<div class="custom-word-row"><b>'+escapeHtml(x.word)+'</b><span>家长新增</span><small>'+escapeHtml(x.gloss||'中文待补充')+' ｜ '+escapeHtml(normalizeIpa(x.ipa)||'音标待补充')+'</small><input type="date" data-custom-date="'+i+'" value="'+escapeHtml(x.addedDate||'')+'"><button type="button" class="danger compact" data-custom-delete="'+i+'">删除</button></div>').join(''):'';
 }
 function saveCustomWordDate(index){
   const word=data.customWords?.[index],date=$('[data-custom-date="'+index+'"]')?.value;if(!word||!date)return;
@@ -1900,7 +1904,7 @@ function dictationSheetHtml(target,list){
   const chunks=[];for(let i=0;i<list.length;i+=20)chunks.push(list.slice(i,i+20));
   if(!chunks.length)chunks.push([]);
   const [yy,mm,dd]=target.split('-');const printDate=`${yy}年${+mm}月${+dd}日`;
-  const cell=(x,n)=>{if(!x)return '<td class="num"></td><td class="blk"></td>';const d=itemFor(x.word,metas);return `<td class="num">${n}</td><td class="blk"><div class="write"><i></i><i></i><i class="base"></i><i></i></div><div class="cue"><span class="ipa">${escapeHtml(d.ipa||'')}</span> <span class="pos">${escapeHtml(posCn(d.pos))}</span> ${escapeHtml(d.gloss||'')}</div></td>`;};
+  const cell=(x,n)=>{if(!x)return '<td class="num"></td><td class="blk"></td>';const d=itemFor(x.word,metas);return `<td class="num">${n}</td><td class="blk"><div class="write"><i></i><i></i><i class="base"></i><i></i></div><div class="cue"><span class="ipa">${escapeHtml(normalizeIpa(d.ipa))}</span> <span class="pos">${escapeHtml(posCn(d.pos))}</span> ${escapeHtml(d.gloss||'')}</div></td>`;};
   const pages=chunks.map((part,pageIndex)=>{
     let rows='';
     for(let r=0;r<10;r++){const li=r,ri=r+10;rows+=`<tr>${cell(part[li],pageIndex*20+li+1)}${cell(part[ri],pageIndex*20+ri+1)}</tr>`;}
@@ -1928,7 +1932,7 @@ function exportWorksheet(){
   const chunks=[]; for(let i=0;i<list.length;i+=16)chunks.push(list.slice(i,i+16));
   const pad=(arr,n)=>[...arr,...Array(Math.max(0,n-arr.length)).fill(null)];
   const pages=chunks.map((part,pageIndex)=>{
-    const rows=pad(part,16).map((x,i)=>x?(()=>{const d=itemFor(x.word,metas);return `<tr><td>${pageIndex*16+i+1}</td><td class="write"><div class="lines"><i></i><i></i><i class="base"></i><i></i></div></td><td>${escapeHtml(d.ipa)}</td><td>${escapeHtml(posCn(d.pos))}</td><td>${escapeHtml(d.gloss)}</td></tr>`})():`<tr><td>${pageIndex*16+i+1}</td><td class="write"><div class="lines"><i></i><i></i><i class="base"></i><i></i></div></td><td></td><td></td><td></td></tr>`).join('');
+    const rows=pad(part,16).map((x,i)=>x?(()=>{const d=itemFor(x.word,metas);return `<tr><td>${pageIndex*16+i+1}</td><td class="write"><div class="lines"><i></i><i></i><i class="base"></i><i></i></div></td><td>${escapeHtml(normalizeIpa(d.ipa))}</td><td>${escapeHtml(posCn(d.pos))}</td><td>${escapeHtml(d.gloss)}</td></tr>`})():`<tr><td>${pageIndex*16+i+1}</td><td class="write"><div class="lines"><i></i><i></i><i class="base"></i><i></i></div></td><td></td><td></td><td></td></tr>`).join('');
     const qr=pageIndex===0?`<div class="qr"><img src="${qrImageUrl(correctionUrl)}" alt="扫码批改二维码"><small>写完扫码<br>勾选错词并保存</small></div>`:'';
     return `<section class="paper"><header><div class="badge">ABC<br><small>拼读默写</small></div><div class="paper-title">英语默写</div><div class="fields"><div>时________　得分________</div><div>班________　姓名________</div></div>${qr}</header><p class="tip">请根据“音标 / 文”写出英文；完成后，口头圈其中的字母组合和音素。</p><table><thead><tr><th>序号</th><th>英文</th><th>音标</th><th>词性</th><th>中文</th></tr></thead><tbody>${rows}</tbody></table><footer>日期：${target}　　第 ${pageIndex+1} / ${chunks.length} 页${pageIndex===0?`　扫码地址：${escapeHtml(correctionUrl)}`:''}</footer></section>`;
   }).join('');
@@ -1964,7 +1968,7 @@ function renderDictionaryQuick(query){
   const hasDetail=norm(detail.word||'')===norm(query)&&!!(detail.gloss||detail.ipa||detail.phonics);
   if(!hasDetail){box.hidden=true;box.innerHTML='';return;}
   box.hidden=false;
-  box.innerHTML='<div class="dictionary-result-title"><b>课程速查：'+escapeHtml(detail.word)+'</b><span class="dictionary-result-source">本工具课程资料</span></div><p><b>音标：</b>'+escapeHtml(detail.ipa||'完整音标正在补全')+'　<b>中文：</b>'+escapeHtml(detail.gloss||'请按教材核对')+'</p><p class="help"><b>拼读提示：</b>'+escapeHtml(detail.phonics||'请按教材核对')+'</p>';
+  box.innerHTML='<div class="dictionary-result-title"><b>课程速查：'+escapeHtml(detail.word)+'</b><span class="dictionary-result-source">本工具课程资料</span></div><p><b>音标：</b>'+highlightIpa(detail.ipa)||'完整音标正在补全'+'　<b>中文：</b>'+escapeHtml(detail.gloss||'请按教材核对')+'</p><p class="help"><b>拼读提示：</b>'+escapeHtml(detail.phonics||'请按教材核对')+'</p>';
 }
 function setLocalDictionaryStatus(text,isError=false){const box=$('localDictionaryStatus');if(!box)return;box.textContent=text;box.style.color=isError?'#a64029':'';}
 async function chooseLocalDictionary(file,{persist=true,searchAfterLoad=true}={}){
@@ -2093,7 +2097,7 @@ async function enrichCurriculumPlans(plans){
 function renderCurriculumManager(){
   const box=$('coursePlanManager');if(!box)return;const plans=data.curriculumPlan||[];
   if(!plans.length){box.innerHTML='<p class="help">尚未新增课程计划。上传后会在这里显示，可修改或删除。</p>';return;}
-  box.innerHTML='<p class="manager-title">已新增课程（可修改）</p>'+plans.map((day,i)=>'<details class="course-plan-day"><summary>'+escapeHtml(dateLabel(day.date))+' · 家长新增 '+(day.words||[]).length+' 个词</summary><div class="course-editor"><label>学习日期<input data-course-date="'+i+'" type="date" value="'+escapeHtml(day.date)+'"></label>'+(day.words||[]).map((word,j)=>'<div class="course-word-edit"><b>'+escapeHtml(word.word)+'</b><span>家长新增</span><input data-course-cn="'+i+'-'+j+'" value="'+escapeHtml(word.cn||word.gloss||'')+'" placeholder="中文解释"><input data-course-ipa="'+i+'-'+j+'" value="'+escapeHtml(word.ipa||'')+'" placeholder="音标"></div>').join('')+'<div class="actions"><button type="button" class="secondary" data-course-save="'+i+'">保存本日修改</button><button type="button" class="danger" data-course-delete="'+i+'">删除这一天</button></div></div></details>').join('');
+  box.innerHTML='<p class="manager-title">已新增课程（可修改）</p>'+plans.map((day,i)=>'<details class="course-plan-day"><summary>'+escapeHtml(dateLabel(day.date))+' · 家长新增 '+(day.words||[]).length+' 个词</summary><div class="course-editor"><label>学习日期<input data-course-date="'+i+'" type="date" value="'+escapeHtml(day.date)+'"></label>'+(day.words||[]).map((word,j)=>'<div class="course-word-edit"><b>'+escapeHtml(word.word)+'</b><span>家长新增</span><input data-course-cn="'+i+'-'+j+'" value="'+escapeHtml(word.cn||word.gloss||'')+'" placeholder="中文解释"><input data-course-ipa="'+i+'-'+j+'" value="'+escapeHtml(normalizeIpa(word.ipa))+'" placeholder="音标"></div>').join('')+'<div class="actions"><button type="button" class="secondary" data-course-save="'+i+'">保存本日修改</button><button type="button" class="danger" data-course-delete="'+i+'">删除这一天</button></div></div></details>').join('');
 }
 async function applyCourseEdit(index){
   const day=data.curriculumPlan?.[index];if(!day)return;const date=$('[data-course-date="'+index+'"]').value;
@@ -2177,7 +2181,7 @@ function awardStars(key,count){
   save();updateStarBadge(true);
   return count;
 }
-const ARP_TO_IPA={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw:'aʊ',ay:'aɪ',oy:'ɔɪ',uw:'uː',uh:'ʊ',ax:'ə',ey:'eɪ',jh:'dʒ',ch:'tʃ',sh:'ʃ',zh:'ʒ',th:'θ',dh:'ð',ng:'ŋ',y:'j'};
+const ARP_TO_IPA={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw:'aʊ',ay:'aɪ',oy:'ɔɪ',uw:'uː',uh:'ʊ',ax:'ə',ey:'eɪ',jh:'dʒ',ch:'tʃ',sh:'ʃ',zh:'ʒ',th:'θ',dh:'ð',ng:'ŋ',y:'j',g:'ɡ'};
 function chunkSoundIpa(letters,sound,wordEnd){
   return String(sound||'').trim().split(/\s+/).filter(Boolean).map(token=>{
     if(token==='aa')return /r$/.test(String(sound).trim())?'ɑː':'ɒ';
