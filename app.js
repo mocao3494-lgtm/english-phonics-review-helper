@@ -25,6 +25,14 @@ data.fullIpaCache=data.fullIpaCache&&typeof data.fullIpaCache==='object'&&!Array
 data.ipaVariants=data.ipaVariants&&typeof data.ipaVariants==='object'&&!Array.isArray(data.ipaVariants)?data.ipaVariants:{};
 // 只保存从用户本机 MDX 查询到的精简字段；不保存或上传整本词典内容。
 data.dictionaryDetails=data.dictionaryDetails&&typeof data.dictionaryDetails==='object'&&!Array.isArray(data.dictionaryDetails)?data.dictionaryDetails:{};
+const IPA_CACHE_VERSION='2026-12-31-british48-v2';
+if(data.ipaCacheVersion!==IPA_CACHE_VERSION){
+  // 旧在线缓存可能含美式音标；只清音标缓存，不动批改、错词、星星和计划。
+  data.fullIpaCache={};data.ipaVariants={};
+  Object.values(data.dictionaryDetails).forEach(item=>{if(item&&typeof item==='object')delete item.ipa;});
+  data.customWords=data.customWords.map(item=>{const word=norm(item?.word||'');return item&&window.COURSE_IPA?.[word]?{...item,ipa:window.COURSE_IPA[word]}:item;});
+  data.ipaCacheVersion=IPA_CACHE_VERSION;localStorage.setItem(KEY,JSON.stringify(data));
+}
 const CUSTOM_DATE_FIX_VERSION='2026-11-20-material-words-preserve-plan-v5';
 if(data.customDateFixVersion!==CUSTOM_DATE_FIX_VERSION){
   const mistaken=new Set(['wood','fabric','paper','plastic','metal']);
@@ -459,12 +467,12 @@ let activePronunciationAudio=null;
 const pronunciationAudioCache=new Map();
 function refreshEnglishVoices(){try{englishVoices=(window.speechSynthesis?.getVoices?.()||[]).filter(voice=>/^en(?:-|_)/i.test(voice.lang||''));}catch{englishVoices=[];}}
 if('speechSynthesis' in window){refreshEnglishVoices();window.speechSynthesis.onvoiceschanged=refreshEnglishVoices;}
-function preferredEnglishVoice(){refreshEnglishVoices();return englishVoices.find(voice=>/en[-_]us/i.test(voice.lang||''))||englishVoices.find(voice=>/en[-_]gb/i.test(voice.lang||''))||englishVoices[0]||null;}
+function preferredEnglishVoice(){refreshEnglishVoices();return englishVoices.find(voice=>/en[-_]gb/i.test(voice.lang||''))||englishVoices.find(voice=>/en[-_]us/i.test(voice.lang||''))||englishVoices[0]||null;}
 function playableAudioUrl(value){const url=String(value||'').trim();return url?(url.startsWith('//')?'https:'+url:url):'';}
 async function fetchPronunciationAudio(word){
   const key=norm(word);if(pronunciationAudioCache.has(key))return pronunciationAudioCache.get(key);
   if(key.includes(' ')){pronunciationAudioCache.set(key,'');return '';}
-  try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('not found');const entries=await response.json();const phonetics=(entries||[]).flatMap(entry=>entry.phonetics||[]);const us=phonetics.find(item=>/[_-]us[_-]|us\.mp3|en-us/i.test(String(item.audio||'')))?.audio;const audio=playableAudioUrl(us||phonetics.find(item=>item.audio)?.audio);pronunciationAudioCache.set(key,audio||'');return audio||'';}catch{pronunciationAudioCache.set(key,'');return '';}}
+  try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('not found');const entries=await response.json();const phonetics=(entries||[]).flatMap(entry=>entry.phonetics||[]);const uk=phonetics.find(item=>/[_-]uk[_-]|uk\.mp3|en-uk|_gb[_-]|gb\.mp3/i.test(String(item.audio||'')))?.audio;const audio=playableAudioUrl(uk||phonetics.find(item=>item.audio)?.audio);pronunciationAudioCache.set(key,audio||'');return audio||'';}catch{pronunciationAudioCache.set(key,'');return '';}}
 function playPronunciationAudio(url,word,onFailure){
   if(!url)return false;
   try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;let failed=false;const fail=()=>{if(failed)return;failed=true;showActionToast('英语发音暂不可用；请检查网络或手机媒体音量。');onFailure?.();};audio.preload='auto';audio.onplay=()=>showActionToast('正在播放英语发音：'+word);audio.onerror=fail;audio.play().catch(fail);return true;}catch{return false;}
@@ -488,7 +496,7 @@ function speakWord(word){
   if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){fallback();return;}
   try{
     window.speechSynthesis.cancel();window.speechSynthesis.resume?.();
-    const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();utterance.lang=voice?.lang||'en-US';utterance.voice=voice;utterance.rate=.82;utterance.onstart=()=>{started=true;};utterance.onerror=fallback;window.speechSynthesis.speak(utterance);
+    const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();utterance.lang=voice?.lang||'en-GB';utterance.voice=voice;utterance.rate=.82;utterance.onstart=()=>{started=true;};utterance.onerror=fallback;window.speechSynthesis.speak(utterance);
     // 安卓部分浏览器不会触发 error；若约 0.9 秒仍未启动，改播词典真人发音。
     setTimeout(fallback,900);
   }catch{fallback();}
@@ -1302,7 +1310,7 @@ function itemFor(word, metas=[]){
   const dictionary=data.dictionaryDetails?.[norm(word)]||{};
   const ids=ruleOf(word);
   // 本地英式48音标是准绳；旧在线缓存（可能含 ɹ 等美式符号）不得覆盖教材/基础词数据。
-  const candidates=[localIpa(word),own.ipa,planned.ipa,course.ipa,cachedFullIpa(word),dictionary.ipa,synthIpaFromChunks(word)];
+  const candidates=[localIpa(word),own.ipa,planned.ipa,course.ipa];
   const ipa=normalizeIpa(candidates.find(candidate=>looksLikeFullIpaForWord(word,normalizeIpa(candidate)))||'');
   const chunk=planned.chunk||planned.ipa||known[2]||ids.map(id=>PATTERNS.find(p=>p.id===id)?.name).join('、')||'先圈元音/辅音词块';
   return {word:norm(word),gloss:cleanGloss(own.gloss)||cleanGloss(planned.cn)||cleanGloss(known[0])||cleanGloss(course.gloss)||cleanGloss(window.COURSE_GLOSS?.[norm(word)]||window.COURSE_GLOSS?.[norm(word).replace(/[!?]+$/,'')])||cleanGloss(dictionary.gloss)||'请按教材核对中文',ipa,phonics:chunk,pos:window.COURSE_POS?.[norm(word)]||window.COURSE_POS?.[norm(word).replace(/[!?]+$/,'')]||normalizePos(own.pos)||POS_INFO[norm(word)]||normalizePos(dictionary.pos)||'',syllables:dictionary.syllables||syllableHint(word)};
@@ -1350,7 +1358,7 @@ async function fetchSecondaryDictionaryIpa(term){
 }
 async function fetchDictionaryIpa(term){
   const variants=await fetchDictionaryIpaVariants(term);
-  return variants.uk||variants.single||variants.us||'';
+  return variants.uk||'';
 }
 async function lookupFullIpa(word){
   const parts=norm(word).split(' ').filter(Boolean);
@@ -1380,7 +1388,7 @@ async function primeFullIpas(items){
       const found=await Promise.all(batch.map(async word=>[word,await fetchDictionaryIpaVariants(word)]));
       let batchChanged=false;
       found.forEach(([word,variants])=>{
-        const ipa=variants.uk||variants.single||variants.us||'';
+        const ipa=variants.uk||'';
         if(ipa){data.ipaVariants[word]={...variants,checked:true};data.fullIpaCache[word]=ipa;ipaRetryCounts.delete(word);changed=true;batchChanged=true;return;}
         const tries=(ipaRetryCounts.get(word)||0)+1;ipaRetryCounts.set(word,tries);
         if(tries<IPA_MAX_RETRIES)retries.push(word);
@@ -1784,7 +1792,7 @@ function saveRecord(){
 function saveTest(){data.tests={combo:$('comboScore').value,decode:$('decodeScore').value,magic:$('magicScore').value,syllable:$('syllableScore').value};save();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function highlightEnglish(word){return escapeHtml(word);}
-function normalizeIpa(ipa){return String(ipa||'').trim().replace(/ә/g,'ə').replace(/\^/g,'ʌ').replace(/ɹ/g,'r').replace(/oʊ/g,'əʊ').replace(/ɛ/g,'e').replace(/ɚ/g,'ə(r)').replace(/ɝ/g,'ɜː(r)').replace(/ɐ/g,'ə').replace(/:/g,'ː').replace(/g/g,'ɡ').replace(/ər(?=\/)/g,'ə(r)').replace(/ɪr(?=\/)/g,'ɪə(r)').replace(/\./g,'').replace(/\s+/g,' ');}
+function normalizeIpa(ipa){return String(ipa||'').trim().replace(/[?!]/g,'').replace(/ә/g,'ə').replace(/є/g,'e').replace(/\^/g,'ʌ').replace(/ɹ|ɾ/g,'r').replace(/ʔ/g,'').replace(/ɫ/g,'l').replace(/oʊ/g,'əʊ').replace(/ɛ/g,'e').replace(/ɚ/g,'ə(r)').replace(/ɝ/g,'ɜː(r)').replace(/ɐ/g,'ə').replace(/:/g,'ː').replace(/g/g,'ɡ').replace(/(ɑː|ɔː|ɜː)r(?=[^aeiouəɪʊæɑɒɔʌɜe/]|\/)/g,'$1').replace(/ər(?=\/)/g,'ə(r)').replace(/ɪr(?=\/)/g,'ɪə(r)').replace(/\./g,'').replace(/\s+/g,' ');}
 function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeæɑɒɔʊuʌəɜ]/g,letter=>`<em class="vowel-mark">${letter}</em>`);}
 // 这里是“拼读词块”，不是机械音节切分：优先保留可对应音素的字母组合；
 // 少数不规则或多音节课程词明确写出词块，避免把 Wednesday 一类词误导成逐字读。
@@ -1857,10 +1865,10 @@ async function enrichCustomEntry(entry,addedDate=''){
     gloss=gloss||lex.gloss.split('\n')[0];ipa=ipa||lex.ipa;pos=pos||lex.pos;
   }
   const jobs=[];
-  if(!ipa||!pos)jobs.push(fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(entry.word)}`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(v=>{const x=Array.isArray(v)?v[0]:null;if(x){ipa=ipa||x.phonetic||x.phonetics?.find(p=>p.text)?.text||'';pos=pos||x.meanings?.[0]?.partOfSpeech||'';}}).catch(()=>{}));
+  if(!ipa||!pos)jobs.push(fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(entry.word)}`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(v=>{const x=Array.isArray(v)?v[0]:null;if(x){ipa=ipa||ipaVariantsFromEntries(v).uk||'';pos=pos||x.meanings?.[0]?.partOfSpeech||'';}}).catch(()=>{}));
   if(!gloss)jobs.push(fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=${encodeURIComponent(entry.word)}`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(v=>{gloss=v?.[0]?.[0]?.[0]||''}).catch(()=>{}));
   await Promise.all(jobs);
-  return {...(lex?{exchange:lex.exchange,frequency:lex.frequency}:{}),word:norm(entry.word),gloss:gloss||'请按教材核对中文',ipa:ipa||'请按教材核对音标',pos,addedDate:addedDate||$('studyDate').value||iso(today)};
+  return {...(lex?{exchange:lex.exchange,frequency:lex.frequency}:{}),word:norm(entry.word),gloss:gloss||'请按教材核对中文',ipa:normalizeIpa(localIpa(entry.word)||ipa)||'请按教材核对音标',pos,addedDate:addedDate||$('studyDate').value||iso(today)};
 }
 async function addCustomWords(){
   const entries=parseEntries($('customWords').value);if(!entries.length){alert('请先输入至少一个英文单词。');return;}

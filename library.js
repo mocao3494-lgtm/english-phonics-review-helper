@@ -183,7 +183,7 @@ async function lookup(word){
   const match=rows.find(r=>r[0]===key)||rows.find(r=>norm(r[0])===key)
   if(!match)return false
   const [name,phonetic,cn,en,pos,exchange,frequency]=match
-  return {name,ipa:localIpa(key)||(phonetic?normalizeIpa('/'+phonetic.replaceAll("'",'ˈ').replaceAll(':','ː')+'/'):'') ,
+  return {name,ipa:localIpa(key)||'',
     gloss:cn.replaceAll('\\n','\n'),definition:en.replaceAll('\\n','\n'),
     pos:pos||cn.match(/^[a-z]{1,5}\./)?.[0]||'',exchange,frequency:Number(frequency)>0?frequency:''}
 }

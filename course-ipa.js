@@ -24,3 +24,13 @@ Object.assign(window.COURSE_POS,{
 Object.assign(window.COURSE_GLOSS,{
 "phrase":"短语","bright":"明亮的；聪明的","child":"孩子","children":"孩子们","clap":"拍手","come":"来","day":"白天；一天","does":"做（do的第三人称单数）","done":"完成的；做完","down":"向下","fox":"狐狸","fun":"乐趣；有趣的","go":"去","gone":"离开的；去过","hello":"你好","help!":"救命！帮我！","hen":"母鸡","home":"家；回家","how":"怎样；多少","key":"钥匙；关键","light":"光；明亮的；轻的","like":"喜欢；像","little":"小的；少量的","look":"看；样子","love":"爱","make":"制作；使","moon":"月亮","name":"名字；命名","night":"夜晚","one":"一；一个","pig":"猪","please":"请","put":"放","rain":"雨；下雨","read":"读","ring":"戒指；铃声；响铃","room":"房间；空间","said":"说（say的过去式）","school":"学校","sing":"唱歌","sit":"坐","sky":"天空","some":"一些","star":"星星；明星","tea":"茶","thought":"想法；想（think的过去式）","three":"三","time":"时间","wait":"等待","yesterday":"昨天"
 });
+
+// 2026-12-31 独立审计复核补正：历史纸面/兜底词本地化，修正教材与上一版补丁中的具体错误。
+Object.assign(window.COURSE_IPA,{
+"hero":"/ˈhɪərəʊ/","seven":"/ˈsevən/","o'clock":"/əˈklɒk/","film":"/fɪlm/","pop":"/pɒp/","wake":"/weɪk/","up":"/ʌp/","where?":"/weə(r)/","what?":"/wɒt/",
+"lives":"/lɪvz/","documentary":"/ˌdɒkjəˈment(ə)ri/","carnivores":"/ˈkɑːnɪvɔːz/","herbivores":"/ˈhɜːbɪvɔːz/","polar bear":"/ˈpəʊlə ˈbeə(r)/",
+"daughter":"/ˈdɔːtə(r)/","do my hair":"/duː maɪ heə(r)/","ear":"/ɪə(r)/","easier":"/ˈiːziə(r)/","fatter":"/ˈfætə(r)/","film star":"/fɪlm stɑː(r)/","first floor":"/fɜːst flɔː(r)/","flour":"/ˈflaʊə(r)/","have a shower":"/hæv ə ˈʃaʊə(r)/","in order":"/ɪn ˈɔːdə(r)/","longer":"/ˈlɒŋɡə(r)/","look after":"/lʊk ˈɑːftə(r)/","look for":"/lʊk fɔː(r)/","older":"/ˈəʊldə(r)/","omnivore":"/ˈɒmnɪvɔː(r)/","picture":"/ˈpɪktʃə(r)/","police officer":"/pəˈliːs ˈɒfɪsə(r)/","pop star":"/pɒp stɑː(r)/","prettier":"/ˈprɪtiə(r)/","shopping centre":"/ˈʃɒpɪŋ ˈsentə(r)/","their":"/ðeə(r)/","third floor":"/θɜːd flɔː(r)/","under":"/ˈʌndə(r)/","younger":"/ˈjʌŋɡə(r)/",
+"t-shirt":"/ˈtiːʃɜːt/","peas":"/piːz/"
+});
+Object.assign(window.COURSE_POS,{"hero":"n.","seven":"num.","o'clock":"adv.","film":"n.","pop":"n.&adj.","wake":"v.","up":"adv.","where?":"adv.","what?":"pron."});
+Object.assign(window.COURSE_GLOSS,{"hero":"英雄","seven":"七","o'clock":"……点钟","film":"电影","pop":"流行音乐；流行的","wake":"醒来；叫醒","up":"向上；起来","where?":"在哪里？","what?":"什么？"});

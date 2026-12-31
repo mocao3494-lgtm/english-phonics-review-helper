@@ -10,7 +10,7 @@ const universe=new Set([
  ...window.NEXT_STAGE_PLAN.flatMap(d=>d.words.map(w=>w.word.toLowerCase())),
  ...window.LEARNED_VOCABULARY.map(w=>w.word.toLowerCase()),
  ...Object.keys(window.kidData.phones),
- ...extract('BASE_REVIEW'),...Object.keys(extract('KNOWN_HISTORICAL_ERRORS')),...Object.keys(extract('WORD_INFO')),...Object.keys(extract('POS_INFO')),
+ ...extract('BASE_REVIEW'),...Object.keys(extract('KNOWN_HISTORICAL_ERRORS')),...Object.keys(extract('WORD_INFO')),...Object.keys(extract('POS_INFO')),...(extract('PAPER_20261228').map(w=>w.toLowerCase())),...Object.values(extract('HISTORICAL_DICTATION_ITEMS')).flat().map(x=>(typeof x==='string'?x:x.word).toLowerCase()),...Object.keys(extract('COURSE_IPA_FALLBACK')),...Object.keys(extract('MANUAL_IPA_VARIANTS')),
  ...['level0','level1','level2'].flatMap(level=>window.MASTERY_BASELINE[level].learned.map(w=>w.toLowerCase()))
 ])
 const missing=[...universe].filter(w=>!window.COURSE_IPA[w]&&!window.COURSE_IPA[w.replace(/[!?]+$/,'')])
@@ -18,7 +18,12 @@ assert.deepEqual(missing,[],'missing local IPA: '+missing.join(','))
 assert.equal(window.COURSE_IPA.phrase,'/freɪz/')
 assert.equal(window.COURSE_IPA.vacuum,'/ˈvækjuːm/')
 assert.equal(window.COURSE_IPA.bowl,'/bəʊl/')
-assert.equal(window.COURSE_IPA.documentary,'/ˌdɒkjuˈment(ə)ri/')
+assert.equal(window.COURSE_IPA.documentary,'/ˌdɒkjəˈment(ə)ri/')
+assert.equal(window.COURSE_IPA.lives,'/lɪvz/')
+assert.equal(window.COURSE_IPA.hero,'/ˈhɪərəʊ/')
+assert.equal(window.COURSE_IPA.carnivores,'/ˈkɑːnɪvɔːz/')
+assert.equal(window.COURSE_IPA.herbivores,'/ˈhɜːbɪvɔːz/')
+assert.equal(window.COURSE_IPA['polar bear'],'/ˈpəʊlə ˈbeə(r)/')
 const allowed=/^\/[ abdefhijklmnprstuvwzæðŋɑɒɔəɜɡɪʃʊʌʒˈˌːθ()]+\/$/
 for(const [word,ipa] of Object.entries(window.COURSE_IPA)){
  assert.match(ipa,allowed,word+' '+ipa)
@@ -29,7 +34,8 @@ for(const row of window.LEARNED_VOCABULARY){
  const local=window.COURSE_IPA[row.word.toLowerCase()]||window.COURSE_IPA[row.word.toLowerCase().replace(/[!?]+$/,'')]
  if(local)assert.equal(row.ipa,local,row.word)
 }
-assert(app.includes('const candidates=[localIpa(word),own.ipa,planned.ipa,course.ipa,cachedFullIpa(word),dictionary.ipa,synthIpaFromChunks(word)]'))
+assert(app.includes('const candidates=[localIpa(word),own.ipa,planned.ipa,course.ipa]'))
+assert(app.includes("data.ipaCacheVersion!==IPA_CACHE_VERSION"))
 assert(app.includes('escapeHtml(normalizeIpa(d.ipa))'),'print sheet must normalize IPA')
 assert(!app.includes("replace(/\\s+/g,'')"),'normalizeIpa must preserve phrase spaces')
 assert(!library.includes('ɝ')&&!library.includes('美式分音'))
