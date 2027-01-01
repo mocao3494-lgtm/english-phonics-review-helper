@@ -473,9 +473,9 @@ async function fetchPronunciationAudio(word){
   const key=norm(word);if(pronunciationAudioCache.has(key))return pronunciationAudioCache.get(key);
   if(key.includes(' ')){pronunciationAudioCache.set(key,'');return '';}
   try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('not found');const entries=await response.json();const phonetics=(entries||[]).flatMap(entry=>entry.phonetics||[]);const uk=phonetics.find(item=>/[_-]uk[_-]|uk\.mp3|en-uk|_gb[_-]|gb\.mp3/i.test(String(item.audio||'')))?.audio;const audio=playableAudioUrl(uk||phonetics.find(item=>item.audio)?.audio);pronunciationAudioCache.set(key,audio||'');return audio||'';}catch{pronunciationAudioCache.set(key,'');return '';}}
-function playPronunciationAudio(url,word,onFailure,rate=1){
+function playPronunciationAudio(url,word,onFailure,rate=1,onEnded){
   if(!url)return false;
-  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;let failed=false;const fail=()=>{if(failed)return;failed=true;showActionToast('英语发音暂不可用；请检查网络或手机媒体音量。');onFailure?.();};audio.preload='auto';try{audio.playbackRate=rate||1;}catch{}audio.onplay=()=>showActionToast('正在播放英语发音：'+word);audio.onerror=fail;audio.play().catch(fail);return true;}catch{return false;}
+  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;let failed=false;const fail=()=>{if(failed)return;failed=true;showActionToast('英语发音暂不可用；请检查网络或手机媒体音量。');onFailure?.();};audio.preload='auto';try{audio.playbackRate=rate||1;}catch{}audio.onplay=()=>showActionToast('正在播放英语发音：'+word);audio.onerror=fail;if(onEnded)audio.onended=onEnded;audio.play().catch(fail);return true;}catch{return false;}
 }
 function mobileDirectPronunciationUrl(text){
   const word=String(text||'').trim();if(!word||word.length>160)return '';
@@ -497,7 +497,7 @@ function loadGbAudioShard(shard){
   if(!gbAudioShardPromises.has(shard)){
     gbAudioShardPromises.set(shard,new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='./audio-gb/audio-'+String(shard).padStart(2,'0')+'.js?v=20270101-247';
+      script.src='./audio-gb/audio-'+String(shard).padStart(2,'0')+'.js?v=20270101-248';
       script.onload=resolve;
       script.onerror=()=>{gbAudioShardPromises.delete(shard);reject(new Error('gb audio load failed'));};
       document.head.appendChild(script);
@@ -506,6 +506,33 @@ function loadGbAudioShard(shard){
   return gbAudioShardPromises.get(shard);
 }
 window.gbAudioKey=gbAudioKey;
+// 例句音频：1227句英文（en-GB-SoniaNeural）+1227句中文译文预生成，分32+32包懒加载。
+// 例句不能靠系统语音（鸿蒙等无英文声音包时静默失败），有道接口对整句也返回500，故必须预生成。
+const sentAudioShardPromises=new Map();
+function sentenceAudioShard(text){const key=String(text||'').trim().toLowerCase();let h=5381;for(let i=0;i<key.length;i++)h=((h*33)^key.charCodeAt(i))>>>0;h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15;return (h>>>0)%32;}
+function loadSentenceAudioShard(text,lang){
+  const shard=sentenceAudioShard(text),name=(lang==='zh-CN'?'sentzh-':'sent-')+String(shard).padStart(2,'0');
+  if(!sentAudioShardPromises.has(name)){
+    sentAudioShardPromises.set(name,new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='./audio-gb/'+name+'.js?v=20270101-248';
+      script.onload=resolve;
+      script.onerror=()=>{sentAudioShardPromises.delete(name);reject(new Error('sentence audio load failed'));};
+      document.head.appendChild(script);
+    }));
+  }
+  return sentAudioShardPromises.get(name);
+}
+// 返回该句的base64音频；不在预生成集合里返回null（调用方走系统语音兜底）
+window.sentenceAudio=async(text,lang)=>{
+  const key=String(text||'').trim();if(!key)return null;
+  const store=lang==='zh-CN'?'__sentZhAudio':'__sentAudio';
+  if(window[store]?.[key])return window[store][key];
+  await loadSentenceAudioShard(key,lang);
+  return window[store]?.[key]||null;
+};
+window.preloadSentenceAudio=(text,lang)=>{loadSentenceAudioShard(String(text||'').trim(),lang).catch(()=>{});};
+function isSentenceLike(text){const t=String(text||'').trim();return /[.!?。！？]$/.test(t)&&t.split(/\s+/).length>=3||t.length>40;}
 // 空闲时预加载页面上可见词的音频包，点读时可直接播放（手机点按权限不丢失）
 function preloadVisibleGbAudio(){
   try{
@@ -533,9 +560,30 @@ function speakWord(word,rate=1){
     }).catch(()=>speakWordFallback(text,rate));
     return;
   }
+  if(isSentenceLike(text)){
+    window.sentenceAudio(text,'en-GB').then(data=>{
+      if(data)playPronunciationAudio('data:audio/mpeg;base64,'+data,text,()=>speakWordFallback(text,rate),rate);
+      else speakWordFallback(text,rate);
+    }).catch(()=>speakWordFallback(text,rate));
+    return;
+  }
   speakWordFallback(text,rate);
 }
 function speakWordFallback(text,rate=1){
+  // 整句不走有道接口（对整句返回500）；系统语音也读不出时明确提示，不静默无声。
+  if(isSentenceLike(text)){
+    let started=false;
+    const fail=()=>{if(!started)showActionToast('这句暂时读不出来：手机没有可用的英文语音，请检查媒体音量后重试。');};
+    try{
+      const synth=window.speechSynthesis;if(!synth)throw new Error('no tts');
+      synth.cancel();synth.resume?.();
+      const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();
+      utterance.lang=voice?.lang||'en-GB';utterance.voice=voice;utterance.rate=.82*(rate||1);
+      utterance.onstart=()=>{started=true;};utterance.onerror=fail;synth.speak(utterance);
+      setTimeout(fail,1200);
+    }catch{fail();}
+    return;
+  }
   // 手机优先直接播放，避免“先请求、后播放”失去用户点击权限而没有声音。
   if(isMobileBrowser()){
     const direct=mobileDirectPronunciationUrl(text);

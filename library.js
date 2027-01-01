@@ -240,25 +240,44 @@ document.addEventListener('click',ev=>{
   const same=btn===speaking
   stopReading()
   if(same)return
-  const text=btn.dataset.line,lang=btn.dataset.lang
-  if(lang==='en-GB'&&window.gbAudioKey?.(text)){speakWord(text,btn.dataset.rate==='.57'?.72:1);return}
+  const text=btn.dataset.line,lang=btn.dataset.lang,rate=Number(btn.dataset.rate)||.82
+  if(lang==='en-GB'&&window.gbAudioKey?.(text)){speakWord(text,rate<.7?.72:1);return}
   activePronunciationAudio?.pause?.()
   speaking=btn;btn.setAttribute('aria-pressed','true')
   const done=()=>{if(speaking===btn){speaking=null;btn.removeAttribute('aria-pressed')}}
+  const sentenceLike=/[.!?。！？]$/.test(text.trim())
   const fallback=()=>{
     if(speaking!==btn)return
+    // 有道接口只认单词/短语，整句返回500，不能拿它兜底例句
+    if(sentenceLike){showActionToast('这句暂时读不出来，请检查网络和手机媒体音量后重试。');done();return}
     const url='https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&le='+(lang==='zh-CN'?'zh':'en')+'&type=1'
-    if(!playPronunciationAudio(url,text,done)){done();return}
-    activePronunciationAudio.onended=done
+    if(!playPronunciationAudio(url,text,done,1,done)){done();return}
   }
-  try{
-    const synth=window.speechSynthesis
-    synth.cancel();synth.resume()
-    const u=new SpeechSynthesisUtterance(text)
-    u.lang=lang;u.rate=Number(btn.dataset.rate)||.82;if(lang==='en-GB'){const v=preferredEnglishVoice();if(v)u.voice=v}
-    u.onend=done;u.onerror=fallback
-    synth.speak(u)
-  }catch{fallback()}
+  const tts=()=>{
+    if(speaking!==btn)return
+    let started=false
+    const fail=()=>{if(!started)fallback()}
+    try{
+      const synth=window.speechSynthesis
+      synth.cancel();synth.resume()
+      const u=new SpeechSynthesisUtterance(text)
+      u.lang=lang;u.rate=rate;if(lang==='en-GB'){const v=preferredEnglishVoice();if(v)u.voice=v}
+      u.onstart=()=>{started=true};u.onend=done;u.onerror=fail
+      synth.speak(u)
+      // 无对应声音包时部分浏览器不报错也不出声，超时改走兜底
+      setTimeout(fail,1200)
+    }catch{fallback()}
+  }
+  // 例句（英文+中文译文）优先播预生成音频，不依赖系统语音
+  if(sentenceLike&&window.sentenceAudio){
+    window.sentenceAudio(text,lang).then(data=>{
+      if(speaking!==btn)return
+      if(data)playPronunciationAudio('data:audio/mpeg;base64,'+data,text,tts,1,done)
+      else tts()
+    }).catch(tts)
+    return
+  }
+  tts()
 },true)
 document.addEventListener('close',stopReading,true)
 
@@ -317,7 +336,10 @@ function exampleRows(w){
   const pairs=examples[w]
   const known=new Set([...learnedVocabulary().map(x=>norm(x.word)),...data.records.flatMap(r=>(r.reviewedWords||[]).filter(x=>typeof x==='string'&&!(r.errors||[]).includes(x)).map(norm))])
   const score=i=>pairs[i].toLowerCase().split(/[^a-z']+/).filter(x=>x&&!w.split(' ').includes(x)&&!known.has(x)).length
-  return [0,2].sort((a,b)=>score(a)-score(b)).map(i=>'<span class="miniPair">'+voice(pairs[i])+voice(pairs[i+1],'zh-CN')+'</span>').join('')
+  const shown=[0,2].sort((a,b)=>score(a)-score(b))
+  // 预加载展示例句的音频包，点读时可直接播放（手机点按权限不丢失）
+  shown.forEach(i=>window.preloadSentenceAudio?.(pairs[i],'en-GB'))
+  return shown.map(i=>'<span class="miniPair">'+voice(pairs[i])+voice(pairs[i+1],'zh-CN')+'</span>').join('')
 }
 function relatives(w){
   if(!Object.hasOwn(window.kidData.chunks,w))return ''
