@@ -288,10 +288,10 @@ const SOUNDS=[
 // 常见教材词的“中 + 音标 + 词块”。家长若录入“文 | 中文 | 音标”，会优先采用长填写的信息。
 const WORD_INFO={
   dress:['连衣裙；穿衣；打扮','/dres/','dr + e + ss'],shirt:['衬衫','/ʃɜːt/','sh + ir + t'],skirt:['裙子','/skɜːt/','sk + ir + t'],shorts:['短裤；短裙','/ʃɔːts/','sh + or + t + s'],boots:['靴子','/buːts/','oo + t + s'],
-  photo:['照片','/ˈfəʊtəʊ/','ph + o + to'],show:['展示；表演','/ʃəʊ/','sh + ow'],model:['模型；模特','/ˈmɒdəl/','o（短元音）+ el'],singer:['歌手','/ˈsɪŋə(r)/','sing + er'],asleep:['睡着的','/əˈsliːp/','a + sleep（ee）'],
-  prepare:['准备','/prɪˈpeə(r)/','pre + pare'],holiday:['假期；节日','/ˈhɒlədeɪ/','hol + i + day（ay）'],important:['重要的','/ɪmˈpɔːtənt/','im + por + tant'],exercise:['练习；锻炼','/ˈeksəsaɪz/','ex + er + cise'],television:['电视；电视机','/ˈtelɪvɪʒn/','tel + e + vi + sion'],phone:['电话','/fəʊn/','ph + o_e'],close:['关闭的；关闭','/kləʊz/','cl + o_e'],bone:['骨头','/bəʊn/','o_e'],seek:['寻找；追求','/siːk/','ee'],between:['在……之间','/bɪˈtwiːn/','be + tween（ee）'],stretch:['拉伸；伸展','/stretʃ/','str + e + tch'],trousers:['裤子','/ˈtraʊzəz/','tr + ou + s + ers'],bounce:['弹跳','/baʊns/','ou + nce'],point:['点；分数','/pɔɪnt/','oi + nt'],touch:['触摸','/tʌtʃ/','ou + tch'],forest:['森林','/ˈfɒrɪst/','for + est'],cheese:['奶酪','/tʃiːz/','ch + ee + se'],collect:['收集；收取','/kəˈlekt/','col + lect'],mountain:['山','/ˈmaʊntən/','moun + tain'],whose:['谁的','/huːz/','wh + ose'],chorus:['合唱','/ˈkɔːrəs/','chor + us'],delicious:['美味的；可口的','/dɪˈlɪʃəs/','de + li + cious'],
-  'in front of':['在……前面','/ɪn frʌnt əv/','短语：in + front + of'],'come from':['来自……','/kʌm frəm/','短语：come + from'],'pick up':['捡起','/pɪk ʌp/','短语：pick + up'],'listen to':['（注意地）听；倾听','/ˈlɪsn tuː/','短语：listen + to'],'bus stop':['公交汽车站','/ˈbʌs stɒp/','复合词：bus + stop'],'sun cream':['防晒霜','/ˈsʌn kriːm/','复合词：sun + cream'],'sunglasses':['太阳镜','/ˈsʌnɡlɑːsɪz/','复合词：sun + glasses'],'postcard':['明信片','/ˈpəʊstkɑːd/','复合词：post + card'],'armchair':['单人沙发；扶手椅','/ˈɑːmtʃeə(r)/','复合词：arm + chair'],'photo album':['相簿','/ˈfəʊtəʊ ˌælbəm/','短语：photo + album'],painting:['（正在）绘画','/ˈpeɪntɪŋ/','ai + nt + ing'],muscle:['肌肉','/ˈmʌsl/','不规则视觉词'],clothes:['衣服','/kləʊðz/','cl + o + th + es'],sausage:['香肠','/ˈsɒsɪdʒ/','au（例外）+ age'],difficult:['困难的','/ˈdɪfɪkəlt/','dif + fi + cult'],remember:['记得；回忆起','/rɪˈmembə(r)/','re + mem + ber'],practise:['练习','/ˈpræktɪs/','prac + tise'],phrase:['短语','/freɪz/','ph + r + a_e'],tidy:['整洁的；整理','/ˈtaɪdi/','i + dy'],hockey:['曲棍球；冰上曲棍球','/ˈhɒki/','ho + ckey'],
-  leaves:['叶子（复数）','/liːvz/','lea + ves'],pretty:['漂亮的','/ˈprɪti/','pre + tty'],heart:['心脏；心','/hɑːt/','hea + rt'],jellyfish:['水母','/ˈdʒelɪfɪʃ/','jelly + fish'],trunks:['象鼻；树干','/trʌŋks/','tr + unks'],volcano:['火山','/vɒlˈkeɪnəʊ/','vol + ca + no'],enjoy:['享受；喜欢','/ɪnˈdʒɔɪ/','en + joy'],triangle:['三角形','/ˈtraɪæŋɡl/','tri + angle'],pineapple:['菠萝','/ˈpaɪnæpl/','pine + apple'],hall:['大厅；走廊','/hɔːl/','h + all'],floor:['地板；楼层','/flɔː/','fl + oor'],diet:['日常饮食；节食','/ˈdaɪət/','di + et'],sofa:['沙发','/ˈsəʊfə/','so + fa'],rhino:['犀牛','/ˈraɪnəʊ/','rhi + no'],'community centre':['社区中心','/kəˈmjuːnəti ˈsentə(r)/','community + centre'],radio:['收音机；广播','/ˈreɪdiəʊ/','ra + di + o'],kick:['踢','/kɪk/','k + i + ck'],hit:['击；打','/hɪt/','h + i + t'],giraffe:['长颈鹿','/dʒəˈrɑːf/','gi + raffe'],juice:['果汁','/dʒuːs/','j + uice'],lizard:['蜥蜴','/ˈlɪzəd/','li + zard'],leave:['离开；叶子','/liːv/','lea + ve'],poem:['诗','/ˈpəʊɪm/','po + em'],crocodile:['鳄鱼','/ˈkrɒkədaɪl/','cro + co + dile'],excited:['兴奋的','/ɪkˈsaɪtɪd/','ex + cit + ed'],surprised:['惊讶的','/səˈpraɪzd/','sur + prised'],hippo:['河马','/ˈhɪpəʊ/','hip + po'],routine:['日常安排；惯例','/ruːˈtiːn/','rou + tine'],flamingo:['火烈鸟','/fləˈmɪŋɡəʊ/','fla + min + go'],they:['他们；她们；它们','/ðeɪ/','th + ey'],penguin:['企鹅','/ˈpeŋɡwɪn/','pen + guin'],their:['他们的；她们的；它们的','/ðeə(r)/','th + eir'],neck:['脖子','/nek/','n + e + ck'],elephant:['大象','/ˈelɪfənt/','el + e + phant'],town:['城镇','/taʊn/','t + own'],zebra:['斑马','/ˈzebrə/','ze + bra'],'polar bear':['北极熊','/ˌpəʊlə ˈbeə(r)/','polar + bear'],motorbike:['摩托车','/ˈməʊtəbaɪk/','motor + bike'],again:['再一次','/əˈɡen/','a + gain'],lorry:['卡车','/ˈlɒri/','lor + ry'],scarecrow:['稻草人','/ˈskeəkrəʊ/','scare + crow'],ugly:['丑的；难看的','/ˈʌɡli/','ug + ly'],favourite:['最喜欢的','/ˈfeɪvərɪt/','fa + vour + ite'],present:['礼物；现在的','/ˈpreznt/','pre + sent'],potatoes:['土豆（复数）','/pəˈteɪtəʊz/','po + ta + toes'],breakfast:['早餐','/ˈbrekfəst/','break + fast'],dirty:['脏的','/ˈdɜːti/','dir + ty'],bite:['咬；一口','/baɪt/','b + i_e'],library:['图书馆','/ˈlaɪbrəri/','li + bra + ry'],salad:['沙拉','/ˈsæləd/','sal + ad'],lemonade:['柠檬水','/ˌleməˈneɪd/','lem + on + ade'],friendly:['友好的','/ˈfrendli/','friend + ly'],chicken:['鸡；鸡肉','/ˈtʃɪkɪn/','ch + i + cken'],head:['头','/hed/','h + ea + d'],shout:['喊叫','/ʃaʊt/','sh + out'],taste:['味道；品尝','/teɪst/','t + a_e + st'],milk:['牛奶','/mɪlk/','m + i + lk'],crayon:['蜡笔','/ˈkreɪɒn/','cr + ay + on'],donkey:['驴','/ˈdɒŋki/','don + key'],always:['总是','/ˈɔːlweɪz/','al + ways'],quiet:['安静的','/ˈkwaɪət/','qui + et'],square:['正方形；广场','/skweə(r)/','squ + are'],who:['谁','/huː/','wh + o'],knock:['敲；击','/nɒk/','kn + ock'],white:['白色的','/waɪt/','wh + i_e'],grandma:['奶奶；外婆','/ˈɡrænˌmɑː/','grand + ma'],rectangle:['长方形','/ˈrektæŋɡl/','rect + angle'],circle:['圆；圆形','/ˈsɜːkl/','cir + cle'],kind:['友好的；种类','/kaɪnd/','k + ind'],where:['哪里','/weə(r)/','wh + ere'],six:['六','/sɪks/','s + i + x'],nine:['九','/naɪn/','n + i_e + ne']
+  photo:['照片','/ˈfəʊtəʊ/','ph + o + to'],show:['展示；表演','/ʃəʊ/','sh + ow'],model:['模型；模特','/ˈmɒd(ə)l/','mod + el'],singer:['歌手','/ˈsɪŋə(r)/','sing + er'],asleep:['睡着的','/əˈsliːp/','a + sleep'],
+  prepare:['准备','/prɪˈpeə(r)/','pre + pare'],holiday:['假期；节日','/ˈhɒlədeɪ/','hol + i + day'],important:['重要的','/ɪmˈpɔːt(ə)nt/','im + por + tant'],exercise:['练习；锻炼','/ˈeksəsaɪz/','ex + er + cise'],television:['电视；电视机','/ˈtelɪvɪʒ(ə)n/','tel + e + vi + sion'],phone:['电话','/fəʊn/','ph + o_e'],close:['关闭的；关闭','/kləʊz/','cl + o_e'],bone:['骨头','/bəʊn/','o_e'],seek:['寻找；追求','/siːk/','ee'],between:['在……之间','/bɪˈtwiːn/','be + tween'],stretch:['拉伸；伸展','/stretʃ/','str + e + tch'],trousers:['裤子','/ˈtraʊzəz/','tr + ou + s + ers'],bounce:['弹跳','/baʊns/','ou + nce'],point:['点；分数','/pɔɪnt/','oi + nt'],touch:['触摸','/tʌtʃ/','ou + tch'],forest:['森林','/ˈfɒrɪst/','for + est'],cheese:['奶酪','/tʃiːz/','ch + ee + se'],collect:['收集；收取','/kəˈlekt/','col + lect'],mountain:['山','/ˈmaʊntən/','moun + tain'],whose:['谁的','/huːz/','wh + ose'],chorus:['合唱','/ˈkɔːrəs/','chor + us'],delicious:['美味的；可口的','/dɪˈlɪʃəs/','de + li + cious'],
+  'in front of':['在……前面','/ɪn frʌnt ɒv/','短语：in + front + of'],'come from':['来自……','/kʌm frɒm/','短语：come + from'],'pick up':['捡起','/pɪk ʌp/','短语：pick + up'],'listen to':['（注意地）听；倾听','/ˈlɪsən tuː/','短语：listen + to'],'bus stop':['公交汽车站','/bʌs stɒp/','复合词：bus + stop'],'sun cream':['防晒霜','/sʌn kriːm/','复合词：sun + cream'],'sunglasses':['太阳镜','/ˈsʌnɡlɑːsɪz/','复合词：sun + glasses'],'postcard':['明信片','/ˈpəʊstkɑːd/','复合词：post + card'],'armchair':['单人沙发；扶手椅','/ˈɑːmtʃeə(r)/','复合词：arm + chair'],'photo album':['相簿','/ˈfəʊtəʊ ˈælbəm/','短语：photo + album'],painting:['（正在）绘画','/ˈpeɪntɪŋ/','ai + nt + ing'],muscle:['肌肉','/ˈmʌs(ə)l/','不规则视觉词'],clothes:['衣服','/kləʊðz/','cl + o + th + es'],sausage:['香肠','/ˈsɒsɪdʒ/','sau + sage'],difficult:['困难的','/ˈdɪfɪkəlt/','dif + fi + cult'],remember:['记得；回忆起','/rɪˈmembə(r)/','re + mem + ber'],practise:['练习','/ˈpræktɪs/','prac + tise'],phrase:['短语','/freɪz/','ph + r + a_e'],tidy:['整洁的；整理','/ˈtaɪdi/','i + dy'],hockey:['曲棍球；冰上曲棍球','/ˈhɒki/','ho + ckey'],
+  leaves:['叶子（复数）','/liːvz/','lea + ves'],pretty:['漂亮的','/ˈprɪti/','pre + tty'],heart:['心脏；心','/hɑːt/','hea + rt'],jellyfish:['水母','/ˈdʒelifɪʃ/','jelly + fish'],trunks:['象鼻；树干','/trʌŋks/','tr + unks'],volcano:['火山','/vɒlˈkeɪnəʊ/','vol + ca + no'],enjoy:['享受；喜欢','/ɪnˈdʒɔɪ/','en + joy'],triangle:['三角形','/ˈtraɪæŋɡ(ə)l/','tri + angle'],pineapple:['菠萝','/ˈpaɪnæp(ə)l/','pine + apple'],hall:['大厅；走廊','/hɔːl/','h + all'],floor:['地板；楼层','/flɔː(r)/','fl + oor'],diet:['日常饮食；节食','/ˈdaɪət/','di + et'],sofa:['沙发','/ˈsəʊfə/','so + fa'],rhino:['犀牛','/ˈraɪnəʊ/','rhi + no'],'community centre':['社区中心','/kəˈmjuːnəti ˈsentə(r)/','community + centre'],radio:['收音机；广播','/ˈreɪdiəʊ/','ra + di + o'],kick:['踢','/kɪk/','k + i + ck'],hit:['击；打','/hɪt/','h + i + t'],giraffe:['长颈鹿','/dʒəˈrɑːf/','gi + raffe'],juice:['果汁','/dʒuːs/','j + uice'],lizard:['蜥蜴','/ˈlɪzəd/','li + zard'],leave:['离开；叶子','/liːv/','lea + ve'],poem:['诗','/ˈpəʊɪm/','po + em'],crocodile:['鳄鱼','/ˈkrɒkədaɪl/','cro + co + dile'],excited:['兴奋的','/ɪkˈsaɪtɪd/','ex + cit + ed'],surprised:['惊讶的','/səˈpraɪzd/','sur + prised'],hippo:['河马','/ˈhɪpəʊ/','hip + po'],routine:['日常安排；惯例','/ruːˈtiːn/','rou + tine'],flamingo:['火烈鸟','/fləˈmɪŋɡəʊ/','fla + min + go'],they:['他们；她们；它们','/ðeɪ/','th + ey'],penguin:['企鹅','/ˈpeŋɡwɪn/','pen + guin'],their:['他们的；她们的；它们的','/ðeə(r)/','th + eir'],neck:['脖子','/nek/','n + e + ck'],elephant:['大象','/ˈelɪfənt/','el + e + phant'],town:['城镇','/taʊn/','t + own'],zebra:['斑马','/ˈzebrə/','ze + bra'],'polar bear':['北极熊','/ˈpəʊlə ˈbeə(r)/','polar + bear'],motorbike:['摩托车','/ˈməʊtəbaɪk/','motor + bike'],again:['再一次','/əˈɡen/','a + gain'],lorry:['卡车','/ˈlɒri/','lor + ry'],scarecrow:['稻草人','/ˈskeəkrəʊ/','scare + crow'],ugly:['丑的；难看的','/ˈʌɡli/','ug + ly'],favourite:['最喜欢的','/ˈfeɪvərɪt/','fa + vour + ite'],present:['礼物；现在的','/ˈpreznt/','pre + sent'],potatoes:['土豆（复数）','/pəˈteɪtəʊz/','po + ta + toes'],breakfast:['早餐','/ˈbrekfəst/','break + fast'],dirty:['脏的','/ˈdɜːti/','dir + ty'],bite:['咬；一口','/baɪt/','b + i_e'],library:['图书馆','/ˈlaɪbrəri/','li + bra + ry'],salad:['沙拉','/ˈsæləd/','sal + ad'],lemonade:['柠檬水','/ˌleməˈneɪd/','lem + on + ade'],friendly:['友好的','/ˈfrendli/','friend + ly'],chicken:['鸡；鸡肉','/ˈtʃɪkɪn/','ch + i + cken'],head:['头','/hed/','h + ea + d'],shout:['喊叫','/ʃaʊt/','sh + out'],taste:['味道；品尝','/teɪst/','t + a_e + st'],milk:['牛奶','/mɪlk/','m + i + lk'],crayon:['蜡笔','/ˈkreɪɒn/','cr + ay + on'],donkey:['驴','/ˈdɒŋki/','don + key'],always:['总是','/ˈɔːlweɪz/','al + ways'],quiet:['安静的','/ˈkwaɪət/','qui + et'],square:['正方形；广场','/skweə(r)/','squ + are'],who:['谁','/huː/','wh + o'],knock:['敲；击','/nɒk/','kn + ock'],white:['白色的','/waɪt/','wh + i_e'],grandma:['奶奶；外婆','/ˈɡrænmɑː/','grand + ma'],rectangle:['长方形','/ˈrektæŋɡl/','rect + angle'],circle:['圆；圆形','/ˈsɜːk(ə)l/','cir + cle'],kind:['友好的；种类','/kaɪnd/','k + ind'],where:['哪里','/weə(r)/','wh + ere'],six:['六','/sɪks/','s + i + x'],nine:['九','/naɪn/','n + i_e + ne']
 };
 const RULE_DETAILS={
   r_controlled:'r 控制元音：圈 ar / or / er / ir / ur；shirt、skirt 的 ir 常读 /ɜː/，shorts 的 or 常读 /ɔː/。',
@@ -473,30 +473,80 @@ async function fetchPronunciationAudio(word){
   const key=norm(word);if(pronunciationAudioCache.has(key))return pronunciationAudioCache.get(key);
   if(key.includes(' ')){pronunciationAudioCache.set(key,'');return '';}
   try{const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('not found');const entries=await response.json();const phonetics=(entries||[]).flatMap(entry=>entry.phonetics||[]);const uk=phonetics.find(item=>/[_-]uk[_-]|uk\.mp3|en-uk|_gb[_-]|gb\.mp3/i.test(String(item.audio||'')))?.audio;const audio=playableAudioUrl(uk||phonetics.find(item=>item.audio)?.audio);pronunciationAudioCache.set(key,audio||'');return audio||'';}catch{pronunciationAudioCache.set(key,'');return '';}}
-function playPronunciationAudio(url,word,onFailure){
+function playPronunciationAudio(url,word,onFailure,rate=1){
   if(!url)return false;
-  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;let failed=false;const fail=()=>{if(failed)return;failed=true;showActionToast('英语发音暂不可用；请检查网络或手机媒体音量。');onFailure?.();};audio.preload='auto';audio.onplay=()=>showActionToast('正在播放英语发音：'+word);audio.onerror=fail;audio.play().catch(fail);return true;}catch{return false;}
+  try{activePronunciationAudio?.pause?.();const audio=new Audio(url);activePronunciationAudio=audio;let failed=false;const fail=()=>{if(failed)return;failed=true;showActionToast('英语发音暂不可用；请检查网络或手机媒体音量。');onFailure?.();};audio.preload='auto';try{audio.playbackRate=rate||1;}catch{}audio.onplay=()=>showActionToast('正在播放英语发音：'+word);audio.onerror=fail;audio.play().catch(fail);return true;}catch{return false;}
 }
 function mobileDirectPronunciationUrl(text){
   const word=String(text||'').trim();if(!word||word.length>160)return '';
   // 鸿蒙/安卓浏览器须在点按瞬间调用 audio.play()；此接口可直接按英文词或短语朗读。
-  return 'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(word)+'&type=2';
+  // type=1 为英式发音（type=2 是美式），只作兜底
+  return 'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(word)+'&type=1';
 }
 function isMobileBrowser(){return /HarmonyOS|Huawei|Android|Mobile|iPhone|iPad/i.test(navigator.userAgent||'');}
-function speakWord(word){
+// 英式朗读音频：862词预生成（en-GB），分32包懒加载，点到哪包加载哪包；
+// 加载失败时兜底有道英式接口/系统英式语音，不再走美式路径。
+const gbAudioShardPromises=new Map();
+function gbAudioKey(text){
+  const key=norm(text);
+  if(window.GB_AUDIO_INDEX&&Object.hasOwn(window.GB_AUDIO_INDEX,key))return key;
+  const bare=key.replace(/[!?]+$/,'');
+  return window.GB_AUDIO_INDEX&&Object.hasOwn(window.GB_AUDIO_INDEX,bare)?bare:'';
+}
+function loadGbAudioShard(shard){
+  if(!gbAudioShardPromises.has(shard)){
+    gbAudioShardPromises.set(shard,new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='./audio-gb/audio-'+String(shard).padStart(2,'0')+'.js?v=20270101-247';
+      script.onload=resolve;
+      script.onerror=()=>{gbAudioShardPromises.delete(shard);reject(new Error('gb audio load failed'));};
+      document.head.appendChild(script);
+    }));
+  }
+  return gbAudioShardPromises.get(shard);
+}
+window.gbAudioKey=gbAudioKey;
+// 空闲时预加载页面上可见词的音频包，点读时可直接播放（手机点按权限不丢失）
+function preloadVisibleGbAudio(){
+  try{
+    const shards=new Set();
+    document.querySelectorAll('#todayWordsPanel [data-speak]').forEach(el=>{
+      const key=gbAudioKey(el.dataset.speak||'');
+      if(key)shards.add(window.GB_AUDIO_INDEX[key]);
+    });
+    [...shards].slice(0,6).reduce((chain,shard)=>chain.then(()=>loadGbAudioShard(shard).catch(()=>{})),Promise.resolve());
+  }catch{}
+}
+if('requestIdleCallback' in window)requestIdleCallback(()=>setTimeout(preloadVisibleGbAudio,1500),{timeout:6000});
+else setTimeout(preloadVisibleGbAudio,4000);
+function speakWord(word,rate=1){
   const text=String(word||'').trim();if(!text)return;
   activePronunciationAudio?.pause?.();
+  const gbKey=gbAudioKey(text);
+  if(gbKey){
+    const cached=window.__gbAudio?.[gbKey];
+    if(cached){playPronunciationAudio('data:audio/mpeg;base64,'+cached,text,()=>speakWordFallback(text,rate),rate);return;}
+    loadGbAudioShard(window.GB_AUDIO_INDEX[gbKey]).then(()=>{
+      const data=window.__gbAudio?.[gbKey];
+      if(data)playPronunciationAudio('data:audio/mpeg;base64,'+data,text,()=>speakWordFallback(text,rate),rate);
+      else speakWordFallback(text,rate);
+    }).catch(()=>speakWordFallback(text,rate));
+    return;
+  }
+  speakWordFallback(text,rate);
+}
+function speakWordFallback(text,rate=1){
   // 手机优先直接播放，避免“先请求、后播放”失去用户点击权限而没有声音。
   if(isMobileBrowser()){
     const direct=mobileDirectPronunciationUrl(text);
-    if(direct&&playPronunciationAudio(direct,text,()=>{try{window.speechSynthesis?.cancel?.();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-US';utterance.rate=.82;window.speechSynthesis?.speak?.(utterance);}catch{}}))return;
+    if(direct&&playPronunciationAudio(direct,text,()=>{try{window.speechSynthesis?.cancel?.();const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();utterance.lang=voice?.lang||'en-GB';utterance.voice=voice;utterance.rate=.82*(rate||1);window.speechSynthesis?.speak?.(utterance);}catch{}},rate))return;
   }
   const audioPromise=fetchPronunciationAudio(text);let started=false;
-  const fallback=()=>audioPromise.then(url=>{if(!started)playPronunciationAudio(url,text);});
+  const fallback=()=>audioPromise.then(url=>{if(!started)playPronunciationAudio(url,text,null,rate);});
   if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){fallback();return;}
   try{
     window.speechSynthesis.cancel();window.speechSynthesis.resume?.();
-    const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();utterance.lang=voice?.lang||'en-GB';utterance.voice=voice;utterance.rate=.82;utterance.onstart=()=>{started=true;};utterance.onerror=fallback;window.speechSynthesis.speak(utterance);
+    const utterance=new SpeechSynthesisUtterance(text),voice=preferredEnglishVoice();utterance.lang=voice?.lang||'en-GB';utterance.voice=voice;utterance.rate=.82*(rate||1);utterance.onstart=()=>{started=true;};utterance.onerror=fallback;window.speechSynthesis.speak(utterance);
     // 安卓部分浏览器不会触发 error；若约 0.9 秒仍未启动，改播词典真人发音。
     setTimeout(fallback,900);
   }catch{fallback();}
@@ -1224,7 +1274,7 @@ function looksLikeFullIpaForWord(word,value){
 function cachedFullIpa(word){const cached=normalizeIpa(String(data.fullIpaCache?.[norm(word)]||'').trim());return looksLikeFullIpaForWord(word,cached)?cached:'';}
 function localIpa(word){const key=norm(word),bare=key.replace(/[!?]+$/,'');return window.COURSE_IPA?.[key]||window.COURSE_IPA?.[bare]||WORD_INFO[key]?.[1]||WORD_INFO[bare]?.[1]||MANUAL_IPA_VARIANTS[key]?.uk||'';}
 const MANUAL_IPA_VARIANTS={
-  clown:{us:'/klaʊn/',uk:'/klaʊn/'},'film star':{us:'/fɪlm stɑː/',uk:'/fɪlm stɑː/'},'pop star':{us:'/pɒp stɑː/',uk:'/pɒp stɑː/'},
+  clown:{us:'/klaʊn/',uk:'/klaʊn/'},'film star':{us:'/fɪlm stɑː/',uk:'/fɪlm stɑː(r)/'},'pop star':{us:'/pɒp stɑː/',uk:'/pɒp stɑː(r)/'},
   treasure:{us:'/ˈtreʒər/',uk:'/ˈtreʒə(r)/'},pirate:{us:'/ˈpaɪrət/',uk:'/ˈpaɪrət/'},dentist:{us:'/ˈdentɪst/',uk:'/ˈdentɪst/'},
   doctor:{us:'/ˈdɑːktər/',uk:'/ˈdɒktə(r)/'},nurse:{us:'/nɜːs/',uk:'/nɜːs/'},farmer:{us:'/ˈfɑːrmər/',uk:'/ˈfɑːmə(r)/'},costume:{us:'/ˈkɑːstuːm/',uk:'/ˈkɒstjuːm/'},
   tractor:{us:'/ˈtræktər/',uk:'/ˈtræktə(r)/'},naughty:{us:'/ˈnɑːti/',uk:'/ˈnɔːti/'},
@@ -1265,26 +1315,117 @@ function compactDictionaryInfo(word,text){
   return {ipa:looksLikeFullIpa(ipa)?normalizeIpa(ipa):'',pos:positions,gloss:gloss.replace(/\s+/g,' ').trim(),syllables:syllableHint(word),checkedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 
+// 分音对齐：kidData 的分音代码源自美式 ARPAbet，不能直接当英式音标显示。
+// 这里把分音代码逐个对齐到本地英式整词音标（COURSE_IPA），每块显示的音标都是
+// 整词音标的切片，拼起来与整词完全一致（如 saturday 的 ur 显示 /ə/ 而不是 /ɜː/，
+// costume 的 u 显示 /juː/，kangaroo 的 ar 显示 /ər/）。
+const IPA_MULTI=['ə(r)','ɜː(r)','ɑː(r)','ɔː(r)','tʃ','dʒ','aɪ','aʊ','ɔɪ','əʊ','eɪ','iː','ɑː','ɔː','uː','ɜː','(ə)','(r)'];
+function tokenizeIpa(ipa){
+  const s=String(ipa||'').replace(/\//g,'').replace(/[ˈˌ]/g,''),out=[];let i=0;
+  while(i<s.length){
+    if(s[i]===' '){out.push(' ');i++;continue;}
+    const m=IPA_MULTI.find(t=>s.startsWith(t,i));
+    if(m){out.push(m);i+=m.length;}else{out.push(s[i]);i++;}
+  }
+  return out;
+}
+const ARP_CANDIDATES={
+  iy:[['iː'],['i'],['ɪ','ə']],ih:[['ɪ'],['ɪ','ə']],eh:[['e'],['e','ə']],ae:[['æ'],['ɑː']],ah:[['ʌ']],
+  ao:[['ɔː'],['ɒ'],['ɔː(r)']],ow:[['əʊ']],aw:[['aʊ']],ay:[['aɪ']],oy:[['ɔɪ']],
+  uw:[['uː'],['j','uː']],uh:[['ʊ'],['ʊ','ə']],ax:[['ə'],['ɪ'],['(ə)']],ey:[['eɪ']],
+  aa:[['ɒ'],['ɑː'],['æ'],['ɑː(r)']],
+  er:[['ə(r)'],['ɜː'],['ə'],['(ə)'],['ə','r'],['(ə)','r'],['ɜː(r)'],['ʌ','r']],
+  jh:[['dʒ']],ch:[['tʃ']],sh:[['ʃ']],zh:[['ʒ']],th:[['θ']],dh:[['ð']],ng:[['ŋ']],y:[['j']],g:[['ɡ']],
+  r:[['r'],['(r)']]
+};
+const IPA_VOWELS=new Set(['iː','i','ɪ','e','æ','ɑː','ɑː(r)','ɒ','ɔː','ɔː(r)','ʊ','uː','ʌ','ɜː','ɜː(r)','ə','ə(r)','(ə)','eɪ','aɪ','ɔɪ','aʊ','əʊ']);
+function arpSubCost(code,tok){
+  const cands=ARP_CANDIDATES[code]||[[code]];
+  for(const c of cands)if(c.length===1&&c[0]===tok)return 0;
+  const base=cands[0][0];
+  if(IPA_VOWELS.has(base)&&IPA_VOWELS.has(tok))return 1;
+  if(!IPA_VOWELS.has(base)&&!IPA_VOWELS.has(tok))return 2;
+  return 4;
+}
+// codes: ARPAbet 代码数组（'/' 表示空格）；ipa: 整词英式音标。
+// 返回与 codes 等长的切片数组，拼起来等于整词音标（去重音符号）。
+function alignArpToIpa(codes,ipa){
+  const tokens=tokenizeIpa(ipa),n=codes.length,m=tokens.length,INF=1e9;
+  if(!n||!m)return null;
+  const dp=Array.from({length:n+1},()=>Array(m+1).fill(INF));
+  const bk=Array.from({length:n+1},()=>Array(m+1).fill(null));
+  dp[0][0]=0;
+  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+    if(dp[i][j]>=INF)continue;
+    const relax=(ni,nj,cost,op)=>{if(dp[i][j]+cost<dp[ni][nj]){dp[ni][nj]=dp[i][j]+cost;bk[ni][nj]={pi:i,pj:j,ni,nj,op};}};
+    if(i<n&&codes[i]==='/'){if(j<m&&tokens[j]===' ')relax(i+1,j+1,0,'space');else relax(i+1,j,3,'del');continue;}
+    if(i<n){
+      relax(i+1,j,codes[i]==='r'?0.5:3,'del');
+      if(j<m){
+        relax(i+1,j+1,arpSubCost(codes[i],tokens[j]),'sub');
+        if(j+1<m){
+          let c=2.5;
+          for(const cand of (ARP_CANDIDATES[codes[i]]||[]))if(cand.length===2&&cand[0]===tokens[j]&&cand[1]===tokens[j+1])c=0;
+          relax(i+1,j+2,c,'sub2');
+        }
+        // aa/ao/eh/ih/uh + r 合成一个长元音；ax + l/n/m 是成音节辅音，音标归后一个
+        if(i+1<n&&codes[i+1]==='r')relax(i+2,j+1,arpSubCost(codes[i],tokens[j])+0.2,'pair');
+        if(i+1<n&&codes[i]==='ax'&&['l','n','m'].includes(codes[i+1])&&tokens[j]===codes[i+1])relax(i+2,j+1,0.3,'syllabic');
+      }
+    }
+    if(j<m&&i<n)relax(i,j+1,3,'ins');
+  }
+  if(dp[n][m]>=INF)return null;
+  const slices=codes.map(()=>[]);let i=n,j=m;const ops=[];
+  while(i>0||j>0){const b=bk[i][j];if(!b)break;ops.push(b);i=b.pi;j=b.pj;}
+  ops.reverse();
+  for(const b of ops){
+    if(b.op==='ins'){const u=Math.min(b.pi,n-1);if(u>=0)slices[u].push(tokens[b.pj]);}
+    else if(b.op==='space')slices[b.pi].push(' ');
+    else if(b.op==='del'){}
+    else if(b.op==='syllabic')slices[b.pi+1].push(tokens[b.pj]);
+    else for(let k=b.pj;k<b.nj;k++)slices[b.pi].push(tokens[k]);
+  }
+  return slices.map(s=>s.join(''));
+}
+// 每个字母词块对应的英式音标切片（与 kidData.chunks 等长）；无整词音标时返回 null
+function chunkIpaSlices(word){
+  const key=norm(word),chunks=window.kidData?.chunks?.[key],ipa=localIpa(key);
+  if(!chunks||!ipa)return null;
+  const codes=[],owner=[];
+  chunks.forEach(([letters,sound],ci)=>{
+    (letters==='/'?['/']:String(sound).trim().split(/\s+/).filter(Boolean)).forEach(c=>{codes.push(c);owner.push(ci);});
+  });
+  const aligned=alignArpToIpa(codes,ipa);
+  if(!aligned)return null;
+  const per=chunks.map(()=>[]);
+  aligned.forEach((slice,i)=>per[owner[i]].push(slice));
+  return per.map(parts=>parts.join(''));
+}
+// 每个分音代码对应的英式音标切片（与 kidData.phones 等长）
+function phoneIpaSlices(word){
+  const key=norm(word),phones=window.kidData?.phones?.[key],ipa=localIpa(key);
+  if(!phones||!ipa)return null;
+  return alignArpToIpa(phones,ipa);
+}
+// 英式音标切片 -> 分音音频代码（kidSounds 的键），点词块听到的音与显示一致
+const IPA_TO_SOUND={'iː':'iy','i':'iy','ɪ':'ih','e':'eh','æ':'ae','ɑː':'aa','ɑː(r)':'aa','ɒ':'aa','ɔː':'ao','ɔː(r)':'ao','ʊ':'uh','uː':'uw','ʌ':'ah','ɜː':'er','ɜː(r)':'er','ə':'ax','ə(r)':'ax','(ə)':'ax','eɪ':'ey','aɪ':'ay','ɔɪ':'oy','aʊ':'aw','əʊ':'ow','tʃ':'ch','dʒ':'jh','ʃ':'sh','ʒ':'zh','θ':'th','ð':'dh','ŋ':'ng','j':'y','ɡ':'g','(r)':'r'};
+function ipaSliceAudioCodes(slice){
+  return tokenizeIpa(slice).filter(t=>t!==' ').map(t=>IPA_TO_SOUND[t]||t).filter(Boolean);
+}
+window.chunkIpaSlices=chunkIpaSlices;
+window.phoneIpaSlices=phoneIpaSlices;
+window.ipaSliceAudioCodes=ipaSliceAudioCodes;
+window.alignArpToIpa=alignArpToIpa;
+
 // 离线兜底：用本地拼读块数据合成整词音标，任何已收录词都不再显示“正在补齐”。
 function synthIpaFromChunks(word){
-  const key=norm(word),chunks=window.kidData?.chunks?.[key];
-  if(!chunks)return '';
-  const map={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw:'aʊ',ay:'aɪ',oy:'ɔɪ',uw:'uː',uh:'ʊ',ax:'ə',ey:'eɪ',jh:'dʒ',ch:'tʃ',sh:'ʃ',zh:'ʒ',th:'θ',dh:'ð',ng:'ŋ',y:'j',g:'ɡ'};
-  let pos=0;const parts=[];
-  for(const [letters,sound] of chunks){
-    if(letters==='/'){parts.push(' ');pos+=1;continue;}
-    const end=pos+letters.length,wordEnd=end>=key.length||key[end]===' ';
-    const toks=String(sound).trim().split(/\s+/).filter(Boolean);
-    parts.push(toks.map((token,i)=>{
-      if(token==='aa')return toks.includes('r')?'ɑː':'ɒ';
-      if(token==='er')return wordEnd?'ə(r)':'ɜː';
-      if(token==='r'&&toks[i-1]==='eh')return 'ə(r)';
-      if(token==='r'&&(toks.includes('aa')||toks.includes('ao')))return '(r)';
-      return map[token]||token;
-    }).join('').replace('eə(r)','eə(r)'));
-    pos=end;
-  }
-  const ipa='/'+parts.join('').replace(/\s+/g,' ').trim()+'/';
+  // 整词音标以本地英式数据为准；分音代码只作对齐切片，不再合成美式整词音标。
+  const local=localIpa(word);
+  if(local)return local;
+  const slices=chunkIpaSlices(word);
+  if(!slices)return '';
+  const ipa='/'+slices.join('').replace(/\s+/g,' ').trim()+'/';
   return looksLikeFullIpaForWord(word,ipa)?ipa:'';
 }
 function normalizePos(pos){
@@ -1312,15 +1453,15 @@ function itemFor(word, metas=[]){
   // 本地英式48音标是准绳；旧在线缓存（可能含 ɹ 等美式符号）不得覆盖教材/基础词数据。
   const candidates=[localIpa(word),own.ipa,planned.ipa,course.ipa];
   const ipa=normalizeIpa(candidates.find(candidate=>looksLikeFullIpaForWord(word,normalizeIpa(candidate)))||'');
-  const chunk=planned.chunk||planned.ipa||known[2]||ids.map(id=>PATTERNS.find(p=>p.id===id)?.name).join('、')||'先圈元音/辅音词块';
+  const chunk=window.kidData?.hints?.[norm(word)]||planned.chunk||planned.ipa||known[2]||ids.map(id=>PATTERNS.find(p=>p.id===id)?.name).join('、')||'先圈元音/辅音词块';
   return {word:norm(word),gloss:cleanGloss(own.gloss)||cleanGloss(planned.cn)||cleanGloss(known[0])||cleanGloss(course.gloss)||cleanGloss(window.COURSE_GLOSS?.[norm(word)]||window.COURSE_GLOSS?.[norm(word).replace(/[!?]+$/,'')])||cleanGloss(dictionary.gloss)||'请按教材核对中文',ipa,phonics:chunk,pos:window.COURSE_POS?.[norm(word)]||window.COURSE_POS?.[norm(word).replace(/[!?]+$/,'')]||normalizePos(own.pos)||POS_INFO[norm(word)]||normalizePos(dictionary.pos)||'',syllables:dictionary.syllables||syllableHint(word)};
 }
 // 主词典偶尔会漏掉 weekday 等极常见词；这一小份课程基础词兜底只在两次线上查询都无结果时使用。
 // 采用英式 IPA，避免把“拼读提示”误显示为完整音标。
 const COURSE_IPA_FALLBACK={
   'monday':'/ˈmʌndeɪ/','tuesday':'/ˈtjuːzdeɪ/','wednesday':'/ˈwenzdeɪ/','thursday':'/ˈθɜːzdeɪ/','friday':'/ˈfraɪdeɪ/','saturday':'/ˈsætədeɪ/','sunday':'/ˈsʌndeɪ/',
-  'how':'/haʊ/','often':'/ˈɒfən/','once':'/wʌns/','twice':'/twaɪs/','ever':'/ˈevə/','never':'/ˈnevə/','sometimes':'/ˈsʌmtaɪmz/',
-  'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː/','pop':'/pɒp/','clown':'/klaʊn/',
+  'how':'/haʊ/','often':'/ˈɒf(ə)n/','once':'/wʌns/','twice':'/twaɪs/','ever':'/ˈevə(r)/','never':'/ˈnevə(r)/','sometimes':'/ˈsʌmtaɪmz/',
+  'seven':'/ˈsevən/','o\'clock':'/əˈklɒk/','film':'/fɪlm/','star':'/stɑː(r)/','pop':'/pɒp/','clown':'/klaʊn/',
   'fattest':'/ˈfætɪst/','curlier':'/ˈkɜːliə(r)/','sweater':'/ˈswetə(r)/','naughty':'/ˈnɔːti/','winning':'/ˈwɪnɪŋ/','wake':'/weɪk/','up':'/ʌp/','doing':'/ˈduːɪŋ/'
 };
 function fallbackCourseIpa(term){return localIpa(term)||COURSE_IPA_FALLBACK[norm(term)]||'';}
@@ -1799,7 +1940,7 @@ function highlightIpa(ipa){return escapeHtml(normalizeIpa(ipa)).replace(/[iɪeæ
 const PHONICS_RED_GROUPS=['ture','tion','sion','cian','igh','air','ear','are','ure','tch','dge','sh','ch','th','ph','wh','ck','ng','nk','qu','ai','ay','ee','ea','oa','ow','oo','ou','oi','oy','ar','or','er','ir','ur','aw','au','ew','ue','ui','ie'];
 const PHONICS_WORD_OVERRIDES={
   wednesday:{parts:['Wed','nes','day'],hint:'例外词：第一个 d 不发音；整体按音标 /ˈwenzdeɪ/ 读，不逐字拼。'},
-  treasure:{parts:['tr','ea','sure'],hint:'ea 在本词读 /e/；结尾 sure 弱读为 /ʒə/，以整词音标为准。'},
+  treasure:{parts:['tr','ea','sure'],hint:'ea 在重读音节常读 /iː/，在 treasure、head 这类词读 /e/；sure 结尾弱读 /ʒə(r)/。'},
   dentist:{parts:['den','tist'],hint:'两个闭音节：e、i 均读短元音。'},
   doctor:{parts:['doc','tor'],hint:'第二个音节弱读，o 不按字母名称读。'},
   nurse:{parts:['n','ur','se'],hint:'ur 是 r 控制元音，读 /ɜː/；末尾 e 不单独发音。'},
@@ -2193,7 +2334,7 @@ const ARP_TO_IPA={iy:'iː',ih:'ɪ',eh:'e',ae:'æ',ah:'ʌ',ao:'ɔː',ow:'əʊ',aw
 function chunkSoundIpa(letters,sound,wordEnd){
   return String(sound||'').trim().split(/\s+/).filter(Boolean).map(token=>{
     if(token==='aa')return /r$/.test(String(sound).trim())?'ɑː':'ɒ';
-    if(token==='er')return wordEnd?'ə(r)':'ɜː(r)';
+    if(token==='er')return wordEnd?'ə(r)':'ɜː';
     if(token==='r'&&/\b(aa|ao)\b/.test(String(sound)))return '(r)';
     return ARP_TO_IPA[token]||token;
   }).join('');
@@ -2206,13 +2347,14 @@ function wrongPhonemeHint(word,indices){
     const rule=phonicsRuleHint(word,'');
     return idx.length?'错的字母是 <b>'+escapeHtml(idx.map(i=>String(word)[i]).filter(Boolean).join('、'))+'</b>。'+escapeHtml(rule):'';
   }
-  let pos=0;const spans=chunks.map(([letters,sound])=>{const start=pos;pos+=letters==='/'?1:letters.length;return {letters,sound,start,end:pos};});
+  const slices=chunkIpaSlices(key);
+  let pos=0;const spans=chunks.map(([letters,sound],ci)=>{const start=pos;pos+=letters==='/'?1:letters.length;return {letters,sound,start,end:pos,slice:slices?slices[ci]:null};});
   const hit=idx.length?spans.filter(sp=>sp.letters!=='/'&&idx.some(i=>i>=sp.start&&i<sp.end)):spans.filter(sp=>sp.letters!=='/');
   const seen=new Set(),parts=[];
   hit.forEach(sp=>{
-    const ipa=chunkSoundIpa(sp.letters,sp.sound,sp.end>=key.length);
-    const label=sp.letters+' 发 /'+ipa+'/';
-    if(!seen.has(label)){seen.add(label);parts.push('<b>'+escapeHtml(sp.letters)+'</b> 发 /'+escapeHtml(ipa)+'/');}
+    const ipa=sp.slice!==null?sp.slice:chunkSoundIpa(sp.letters,sp.sound,sp.end>=key.length);
+    const label=ipa?sp.letters+' 发 /'+ipa+'/':sp.letters+' 不单独发音';
+    if(!seen.has(label)){seen.add(label);parts.push(ipa?'<b>'+escapeHtml(sp.letters)+'</b> 发 /'+escapeHtml(ipa)+'/':'<b>'+escapeHtml(sp.letters)+'</b> 不单独发音');}
   });
   return parts.length?parts.join('，')+'，记住这个组合再写。':'';
 }

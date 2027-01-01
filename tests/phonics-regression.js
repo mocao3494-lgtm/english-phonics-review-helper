@@ -24,7 +24,7 @@ for(const [w,segments] of Object.entries(chunks)){
     assert(clip.length>1024&&clip.toString('ascii',0,4)==='RIFF',code)
   }
 }
-for(const [w,c] of Object.entries({above:'ax b ah v',medicine:'m eh d ax s ih n',opposite:'aa p ax z ih t',come:'k ah m',love:'l ah v',clown:'k l aw n',show:'sh ow',island:'ay l ax n d'})){
+for(const [w,c] of Object.entries({above:'ax b ah v',medicine:'m eh d ih s n',opposite:'aa p ax z ih t',come:'k ah m',love:'l ah v',clown:'k l aw n',show:'sh ow',island:'ay l ax n d'})){
   assert.equal(phones[w].join(' '),c)
   assert(!/Magic e|读长音/.test(hints[w]))
 }

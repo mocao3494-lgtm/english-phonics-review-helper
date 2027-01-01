@@ -241,13 +241,13 @@ document.addEventListener('click',ev=>{
   stopReading()
   if(same)return
   const text=btn.dataset.line,lang=btn.dataset.lang
-  if(btn.dataset.rate==='.95'){speakWord(text);return}
+  if(lang==='en-GB'&&window.gbAudioKey?.(text)){speakWord(text,btn.dataset.rate==='.57'?.72:1);return}
   activePronunciationAudio?.pause?.()
   speaking=btn;btn.setAttribute('aria-pressed','true')
   const done=()=>{if(speaking===btn){speaking=null;btn.removeAttribute('aria-pressed')}}
   const fallback=()=>{
     if(speaking!==btn)return
-    const url='https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&le='+(lang==='zh-CN'?'zh':'en')+'&type=2'
+    const url='https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&le='+(lang==='zh-CN'?'zh':'en')+'&type=1'
     if(!playPronunciationAudio(url,text,done)){done();return}
     activePronunciationAudio.onended=done
   }
@@ -255,7 +255,7 @@ document.addEventListener('click',ev=>{
     const synth=window.speechSynthesis
     synth.cancel();synth.resume()
     const u=new SpeechSynthesisUtterance(text)
-    u.lang=lang;u.rate=Number(btn.dataset.rate)||.82
+    u.lang=lang;u.rate=Number(btn.dataset.rate)||.82;if(lang==='en-GB'){const v=preferredEnglishVoice();if(v)u.voice=v}
     u.onend=done;u.onerror=fallback
     synth.speak(u)
   }catch{fallback()}
@@ -267,14 +267,14 @@ document.addEventListener('close',stopReading,true)
 window.kidBrief=brief;window.kidCue=focusLine;
 const {phones,examples}=window.kidData
 const ipaMap={aa:'ɒ',ae:'æ',ah:'ʌ',ax:'ə',ao:'ɔː',aw:'aʊ',ay:'aɪ',ch:'tʃ',dh:'ð',eh:'e',er:'ə(r)',ey:'eɪ',ih:'ɪ',iy:'iː',jh:'dʒ',ng:'ŋ',ow:'əʊ',oy:'ɔɪ',sh:'ʃ',th:'θ',uh:'ʊ',uw:'uː',zh:'ʒ',g:'ɡ',y:'j'}
-function soundCodesIpa(codes,stressed=false){return codes.map((c,i)=>{if(c==='aa'&&codes[i+1]==='r')return 'ɑː';if(c==='ao'&&codes[i+1]==='r')return 'ɔː';if(c==='r'&&['aa','ao'].includes(codes[i-1]))return '(r)';if(c==='er')return stressed&&i===codes.indexOf('er')?'ɜː(r)':'ə(r)';return ipaMap[c]||c}).join('')}
+function soundCodesIpa(codes,stressed=false){return codes.map((c,i)=>{if(c==='aa'&&codes[i+1]==='r')return 'ɑː';if(c==='ao'&&codes[i+1]==='r')return 'ɔː';if(c==='r'&&['aa','ao'].includes(codes[i-1]))return '(r)';if(c==='er')return stressed&&i===codes.indexOf('er')?'ɜː':'ə(r)';return ipaMap[c]||c}).join('')}
 const cues={
   clown:'cl 连读 /kl/，ow 读 /aʊ/，最后用鼻音 /n/ 收尾。',
-  energy:'分三拍读 en · er · gy，重音在第一拍。这里的 g 读 /dʒ/。',
+  energy:'分三拍读 en · er · gy，重音在第一拍；g 在 e 前面读 /dʒ/。',
   complex:'分两拍读 com · plex。重音在第一拍，词尾 x 发 /ks/。',
   'film star':'先读 film，再读 star。注意 film 末尾的 /l/ 和 /m/。',
   'pop star':'先读 pop，再读 star。注意两个词中间的空格。',
-  treasure:'这里的 ea 读 /e/，s 读 /ʒ/。',
+  treasure:'ea 在重读音节常读 /iː/，在 treasure、head 这类词读 /e/；s 读 /ʒ/。',
   teacher:'ea 读 /iː/，ch 读 /tʃ/，最后轻读 er。',
   easier:'先读 easy，再听结尾的变化。写比较级时把 y 变成 i，再加 er。',
   cow:'ow 读 /aʊ/，和 how 中的 ow 发音相同。',
@@ -302,14 +302,14 @@ function focusLine(w){
   if(Object.hasOwn(window.kidData.hints,w))return window.kidData.hints[w]
   if(w.includes(' '))return '按空格分开读，再把短语连起来。'
   const match=groups.find(([sp,ph,words])=>words.split(' ').includes(w)&&w.includes(sp))
-  return match?match[0]+' 在这里读 /'+soundCodesIpa(match[1].split(' '),['ir','ur'].includes(match[0]))+'/。':phonicsRuleHint(w,itemFor(w,allMetas()).ipa,'先慢读，再把各个音连起来。')
+  return match?match[0]+' 在这类词读 /'+soundCodesIpa(match[1].split(' '),['ir','ur'].includes(match[0]))+'/。':phonicsRuleHint(w,itemFor(w,allMetas()).ipa,'先慢读，再把各个音连起来。')
 }
 function brief(w,cn){
   const own=data.customWords?.find(x=>norm(x.word)===w)?.gloss
   const meaning=(own&&!own.startsWith('请按')?own:null)||(Object.hasOwn(shortGloss,w)?shortGloss[w]:cn)
   return String(meaning||'').split('\n')[0].replace(/^(?:n|v|adj|adv|a|vi|vt|prep)\.\s*/,'').split(/[；;,，]/).slice(0,2).join('；')
 }
-function voice(text,lang='en-US',label=text,rate=.82){
+function voice(text,lang='en-GB',label=text,rate=.82){
   return '<button type="button" class="readLine" data-line="'+e(text)+'" data-lang="'+lang+'" data-rate="'+rate+'">🔊 '+e(label)+'</button>'
 }
 function exampleRows(w){
@@ -335,15 +335,22 @@ function practice(w,detail,r){
   const codes=Object.hasOwn(phones,w)?phones[w]:null
   const pieces=Object.hasOwn(window.kidData.chunks,w)?window.kidData.chunks[w]:null
   const rawName=Object.hasOwn(displayNames,w)?displayNames[w]:w
+  // 分音显示与音频都以整词英式音标的切片为准
+  const chunkSlices=pieces?window.chunkIpaSlices?.(w):null
+  const phoneSlices=codes?window.phoneIpaSlices?.(w):null
+  const sliceCodes=slice=>window.ipaSliceAudioCodes?window.ipaSliceAudioCodes(slice||'').join(' '):''
   let offset=0
-  const wordHtml=pieces?pieces.map(([letters,sound])=>letters==='/'?(offset++,' / '):'<button type="button" class="piece" data-piece="'+sound+'">'+phonicsBlockHtml(rawName.slice(offset,(offset+=letters.length)))+'</button>').join(''):phonicsBreakdownHtml(w)
+  const wordHtml=pieces?pieces.map(([letters,sound],ci)=>letters==='/'?(offset++,' / '):'<button type="button" class="piece" data-piece="'+(chunkSlices?sliceCodes(chunkSlices[ci])||'∅':sound)+'">'+phonicsBlockHtml(rawName.slice(offset,(offset+=letters.length)))+'</button>').join(''):phonicsBreakdownHtml(w)
   const stressed=/\b(earth|turn|thursday|nurse|curly|curlier|first|third|bird|girl|worst|thirsty|shirt|purple|circus|burn|work|homework|herbivores)\b/.test(w)
-  const sounds=codes?codes.map((c,index)=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+soundCodesIpa([c],stressed&&index===codes.indexOf('er'))+'/</button>').join(''):''
+  // 逐音按钮按英式音素逐个显示（如 costume 的 u 显示 /j/ /uː/），不发音的音素不显示
+  const soundTokens=phoneSlices?phoneSlices.flatMap((slice,index)=>codes[index]==='/'?['/']:window.alignArpToIpa?tokenizeIpa(slice):[slice]):null
+  const sounds=codes?(soundTokens?soundTokens.map(tok=>tok==='/'?'<span> / </span>':'<button type="button" data-sound="'+sliceCodes(tok)+'">/'+tok+'/</button>').join(''):codes.map((c,index)=>c==='/'?'<span> / </span>':'<button type="button" data-sound="'+c+'">/'+soundCodesIpa([c],stressed&&index===codes.indexOf('er'))+'/</button>').join('')):''
+  const sequence=soundTokens?soundTokens.map(tok=>tok==='/'?'/':sliceCodes(tok)).join(' '):(codes?codes.join(' '):'')
   const cn=brief(w,detail.gloss&&!detail.gloss.startsWith('请按')?detail.gloss:r?.gloss)
   const ex=exampleRows(w)
   return '<div class="kidPractice"><div class="bigWord">'+wordHtml+'</div><p>'+e(focusLine(w))+'</p>'+
     (sounds?'<small>英式48音标分音 · 点字母块或音标听一听</small><div class="practiceBar">'+sounds+'</div>':'')+
-    '<div class="practiceBar">'+(codes?'<button type="button" data-sequence="'+codes.join(' ')+'">逐音听</button>':'')+voice(w,'en-US','慢读',.57)+voice(w,'en-US','正常读',.95)+'</div>'+
+    '<div class="practiceBar">'+(codes?'<button type="button" data-sequence="'+sequence+'">逐音听</button>':'')+voice(w,'en-GB','慢读',.57)+voice(w,'en-GB','正常读',.95)+'</div>'+
     '<div class="kidMeaning">'+(detail.ipa?ipaStatusHtml(w,detail.ipa):e(normalizeIpa(r?.ipa||'')))+(cn?voice(cn,'zh-CN',cn):'')+'</div>'+
     (ex?'<h3>放进句子里</h3>'+ex:'')+relatives(w)+'</div>'
 }
@@ -369,7 +376,9 @@ document.addEventListener('click',async ev=>{
   ev.preventDefault()
   window.speechSynthesis?.cancel();activePronunciationAudio?.pause?.();const token=run,seq=(btn.dataset.sequence||btn.dataset.piece||btn.dataset.sound).split(' ')
   const nodes=btn.dataset.sequence?[...btn.closest('.kidPractice').querySelectorAll('[data-sound]')]:[btn]
-  const card=btn.closest('.kidPractice'),marks=[...card.querySelectorAll('[data-piece]')].flatMap(x=>x.dataset.piece.split(' ').map(()=>x))
+  const card=btn.closest('.kidPractice'),marks=[...card.querySelectorAll('[data-piece]')].flatMap(x=>x.dataset.piece==='∅'?[]:x.dataset.piece.split(' ').filter(Boolean).map(()=>x))
+  if(btn.dataset.piece==='∅'){showActionToast('这个字母不单独发音。');return}
+  const cleanSeq=seq.filter(c=>c&&c!=='∅');seq.length=0;seq.push(...cleanSeq);if(!seq.length)return
   try{await ensureKidSounds();}catch{showActionToast('分音音频加载失败，请检查网络后重试。');return;}
   let i=0
   const audio=currentAudio=new Audio()
