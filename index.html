@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="20261231-245">
+<html lang="zh-CN" data-build="20270101-246">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -10,12 +10,12 @@
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./ui-20261115-37.css?v=20261202-113" />
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
-<link rel="stylesheet" href="./library.css?v=124">  <link rel="stylesheet" href="./upgrade.css?v=20261231-245" />
+<link rel="stylesheet" href="./library.css?v=124">  <link rel="stylesheet" href="./upgrade.css?v=20270101-246" />
 <style id="blueTheme">:root{--green:#14508c!important;--action:#1e90ff!important;--soft:#e3f4ff!important;--pale:#e3f4ff!important;--line:#bfe6ff!important;--muted:#4a6b8a!important;--ink:#23405e!important}button.primary,#saveAndPlan{background:linear-gradient(90deg,#1e90ff,#00b8d9)!important;box-shadow:0 5px 0 #0b5fa5!important;color:#fff!important}.correction-box,.today-words{background:#f7fcff!important;border-color:#7ec8ff!important}.correction-choice b,.word-chip,.today-focus{color:#14508c!important}header::before{content:"⭐ 0";position:absolute;right:16px;top:14px;background:#ffd93d;color:#7a5200;font-weight:800;border-radius:999px;padding:6px 16px}.tag,.status-tag{background:#e3f4ff!important;color:#14508c!important}.letter-picker,.letter-picker *{color:#14508c!important}#quickNav button::before{display:block;font-size:22px}#quickNav button:nth-child(1)::before{content:"📖"}#quickNav button:nth-child(2)::before{content:"🎒"}#quickNav button:nth-child(3)::before{content:"🐶"}#quickNav button:nth-child(4)::before{content:"🏆"}header .brand{flex-wrap:wrap;padding-right:96px}header .brand strong{font-size:21px;line-height:1.35}header .brand span{white-space:nowrap}@media(max-width:560px){header .brand strong{font-size:19px}}#correctionLoop{border:3px solid #ff9f43!important;background:#fffaf0!important}#wrongDetail{user-select:none;-webkit-user-select:none;display:grid;grid-template-columns:1fr;gap:9px;font-size:19px!important;line-height:1.5!important}.wd-meta{font-size:15px;color:#546e7a}.wd-phonics{font-size:16px}#wrongDetail>div{background:#fff;border:2px solid #e5e5e5;border-bottom:4px solid #e5e5e5;border-radius:16px;padding:8px 11px}#wrongDetail>div:nth-child(4n+1){background:#fff8e1;border-color:#ffe082}#wrongDetail>div:nth-child(4n+2){background:#e3f2fd;border-color:#90caf9}#wrongDetail>div:nth-child(4n+3){background:#fce4ec;border-color:#f8bbd0}#wrongDetail>div:nth-child(4n){background:#e8f5e9;border-color:#a5d6a7}#correctionLoop .correction-choice{padding:4px 8px;margin:3px 0}.phonics-word{font-size:34px;letter-spacing:1px}.phonics-word .vowel-mark{color:#e53935}.ipa-vowel{color:inherit}.word-detail{font-size:18px}#correctionWords{display:grid;grid-template-columns:1fr;gap:12px}.correction-choice{width:100%;box-sizing:border-box}@media(min-width:900px){#correctionWords{grid-template-columns:1fr 1fr}}#entry,#correctionWords{display:block!important}.correction-choice{display:block!important;width:100%!important;margin:0 0 12px!important}main{max-width:920px;margin:0 auto}.phonics-blend{color:#7b1fa2;font-style:normal;text-decoration:underline;text-decoration-color:#ce93d8;text-underline-offset:4px}</style></head>
 <body>
   <header>
-    <div class="brand"><span>🏝️ 拼读岛</span><strong>朱大宝的English成就岛 🦸🚀🐾</strong></div><span id="starBadge" aria-label="星星总数">⭐ 0</span>
-    <p>每天勾选默写错词并保存；系统会结合今天结果、历史错词和记忆曲线，生成下一次默写清单。</p>
+    <div class="brand"><span>🏝️ 拼读岛</span><strong>朱大宝的English成就岛</strong></div><span id="starBadge" aria-label="星星总数">⭐ 0</span>
+    <p>学新词、默写、点出错的字母，保存就行。下一次复习会自动排好。</p>
   </header>
   <main><button type="button" class="secondary compact" id="simpleMode">切换为今日简洁模式</button>
     <section class="notice" id="dataNotice">数据只保存在本手机/浏览器；如需换设备，请在更多功能中导出并导入备份。</section>
@@ -36,7 +36,7 @@
     </section>
 
     <section class="card input-card" id="entry">
-      <h1>⭐ 今天任务：只做 3 步</h1><p id="courseProgress" role="status" style="background:#e5f6ef;color:#145b4b;padding:12px;border-radius:12px;line-height:1.8"></p>
+      <h1>⭐ 今天就做 3 步</h1><p id="courseProgress" role="status" style="background:#e5f6ef;color:#145b4b;padding:12px;border-radius:12px;line-height:1.8"></p>
       <style>
         #reviewCounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;color:#185b50}
         #reviewCounts div{padding:10px 3px;text-align:center;background:#f5fcfa;border:1px solid #cbe6dd;border-radius:12px;font-size:clamp(14px,3.6vw,18px)}
@@ -56,7 +56,7 @@
       
       <div id="reviewProtection" role="status" aria-live="polite"></div>
       <details style="margin-bottom:14px"><summary id="delayTitle">复习检查</summary><div id="delayReport" style="max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8" tabindex="0"></div></details>
-      <p class="help"><b>① 学新词 → ② 默写后勾错词 → ③ 保存。</b>系统会自动结合历史错词与记忆曲线生成下一次复习。</p>
+      <p class="help"><b>① 学新词 → ② 默写后点错字母 → ③ 保存。</b>下一次复习会自动排好，不用自己算。</p>
       <p class="help" id="lateCorrectionHint"></p>
       <p id="weekForecast" role="status" style="line-height:1.7"></p>
       <div id="restBar" style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;background:#f5fcfa;border:1px solid #cbe6dd;border-radius:12px;font-size:16px"><b>休息调整</b><span id="restToggles"></span></div><div class="daily-word-grid">
@@ -81,7 +81,7 @@
         <div class="future-plan-body"><p class="help">按课程原始顺序排列，每行是一次学习的新词。</p><div id="futurePlanList" class="future-plan-list"></div></div>
       </details>
       <section class="card" id="correctionLoop" hidden></section><section class="paste-card" id="pasteCard">
-        <div><h3>本次默写词 · 可直接复制</h3><p id="pasteWordCount" class="help"></p></div>
+        <div><h3>本次默写词</h3><p id="pasteWordCount" class="help"></p></div>
         <button type="button" class="secondary" id="copyPasteWords">复制默写词</button>
         <button type="button" class="secondary" id="printDictationSheet">🖨️ 打印默写纸</button>
         <textarea id="pasteWordList" readonly spellcheck="false" aria-label="本次默写词，每行一个"></textarea>
@@ -94,14 +94,14 @@
         <textarea id="nextPasteWordList" readonly spellcheck="false" aria-label="下一次待默写词，每行一个"></textarea>
       </details>
       <div class="correction-box" id="correctionBox">
-        <h3>② 批改默写：可补批改之前日期</h3>
-        <p class="help">选择需要批改的日期；请点孩子写错、漏写或顺序错误的字母（短语空格也能点）。全对不用点；整词不会可点“整词不会”。系统会据此自动生成错词复习和错误分析。</p>
+        <h3>② 批改默写</h3>
+        <p class="help">选好日期，点孩子写错、漏写或顺序不对的字母（空格也能点）。全对就不用点；整词不会，点“整词不会”。也能补批改之前的日期。</p>
         <div class="correction-controls">
           <label>默写日期 <select id="correctionDatePicker"></select></label>
           <label>排列方式 <select id="correctionSort"><option value="original">默写纸顺序</option><option value="errors">错误次数从多到少</option><option value="recent">最近加入错题优先</option></select></label>
         </div>
         <div id="gradeLex"><button type="button" id="gradeLearn">开始拼读</button><button type="button" id="gradeOffline">离线词库</button></div>
-        <p class="help">当前批改：<b id="correctionDate"></b>。逐个点错字母即可；系统会自动判定整词错误并更新状态。</p>
+        <p class="help">正在批改：<b id="correctionDate"></b>。点错的字母就行，整词对不对会自动算。</p>
         <div id="correctionWords" class="correction-words"></div>
         <div class="actions"><button type="button" class="secondary" id="selectAllErrors">全部勾选</button><button type="button" class="secondary" id="clearAllErrors">全部取消</button></div>
       </div>
@@ -133,7 +133,7 @@
         <label>Magic e 对比 <input id="magicScore" type="number" min="0" max="4" placeholder="0-4" /> /4</label>
         <label>多音节拆分 <input id="syllableScore" type="number" min="0" max="5" placeholder="0-5" /> /5</label>
       </div>
-      <button class="secondary" id="saveTest">保存检结果并更新建议</button>
+      <button class="secondary" id="saveTest">保存检验结果</button>
     </section>
 
     <section class="notice" id="curriculumNotice"></section>
@@ -158,12 +158,12 @@
     </details>
 
     <section class="card hidden advanced-card" id="checkPlan">
-      <h2>今日规则检验（由错词自动生成</h2>
+      <h2>今日规则检验</h2>
       <div id="checkContent"></div>
     </section>
 
     <section class="card advanced-card" id="soundCards">
-      <h2>字母组合 音标 音素 规则卡</h2>
+      <h2>字母组合规则卡</h2>
       <p class="help">每天选当天相关的2-3张卡看组合，读出音素，说例词，最后写一个同规律的新词。音标是帮家长核对发音的工具；跟读时以标准发音为准。</p>
       <div id="soundCardContent" class="sound-grid"></div>
       <p class="help">注意：<b>th、oo、ou、ea</b>等组合在不同单词中可有不同读音。先掌握卡片上的常读音；遇到例外词单独标记，不要把规则说成绝对正确。</p>
@@ -180,7 +180,7 @@
     <section class="card hidden advanced-card" id="diagnostics"><h2>诊断信息</h2><p id="diagnosticContent" class="help"></p></section>
 
     <section class="card hidden advanced-card" id="history">
-      <h2>学习记记录管理</h2>
+      <h2>学习记录管理</h2>
       <p class="help">可查看、修改或删除已保存的日期。修改后重新保存，后续复习计划会随之更新。</p>
       <div id="historyContent"></div>
     </section>
@@ -196,16 +196,16 @@
   </main>
   <dialog id="dictionaryDetailDialog" class="dictionary-detail-dialog" aria-labelledby="dictionaryDetailTitle"><div class="dictionary-detail-head"><h2 id="dictionaryDetailTitle">拼读练习</h2><button type="button" class="secondary compact" id="closeDictionaryDetail" aria-label="关闭拼读练习">关闭</button></div><div id="dictionaryDetailContent"></div><div id="inlineLex" aria-live="polite"></div><button type="button" id="detailToBook">安排听写</button></dialog>
   <div id="saveToast" class="save-toast" role="status" aria-live="polite"><span id="saveToastText"></span><button type="button" class="secondary compact" id="toastExport" hidden></button></div>
-  <footer>每日流程：新词预习 → 默写 → 勾选错词 → 保存并生成下一次复习。<button type="button" class="secondary compact" id="refreshApp">刷新到最新版本</button></footer>
-  <script src="./master-plan-20261115-35.js?v=20261231-245"></script>
-  <script src="./next-stage-plan.js?v=20261231-245"></script>
-  <script src="./learned-vocabulary.js?v=20261231-245"></script>
+  <footer>每天：学新词 → 默写 → 点错字母 → 保存。<button type="button" class="secondary compact" id="refreshApp">刷新到最新版本</button></footer>
+  <script src="./master-plan-20261115-35.js?v=20270101-246"></script>
+  <script src="./next-stage-plan.js?v=20270101-246"></script>
+  <script src="./learned-vocabulary.js?v=20270101-246"></script>
   <script src="./mastery-baseline.js?v=20261121-72"></script>
   <script src="./planner.js?v=20261120-56"></script>
 <script src="./storage.js?v=20261120-56"></script>
-<script src="./kids-data.js?v=20261231-245"></script>
-<script src="./course-ipa.js?v=20261231-245"></script>
-<script src="./app.js?v=20261231-245"></script>
+<script src="./kids-data.js?v=20270101-246"></script>
+<script src="./course-ipa.js?v=20270101-246"></script>
+<script src="./app.js?v=20270101-246"></script>
 <dialog id="learningSummaryDialog" class="learning-summary-dialog" aria-labelledby="learningSummaryTitle"><div class="dictionary-detail-head"><div><h2 id="learningSummaryTitle">学习汇总</h2><p class="help">只按家长已保存的批改统计；不会修改课程或复习计划。</p></div><form method="dialog"><button type="submit" class="secondary compact" id="closeLearningSummary" data-close-learning-summary aria-label="关闭学习汇总">关闭</button></form></div><div id="learningSummaryContent"></div></dialog>
-<script src="./library.js?v=20261231-245"></script><nav id="quickNav"><button type="button" data-go="todayWordsPanel">①新词</button><button type="button" data-go="pasteCard">默写词</button><button type="button" data-go="correctionBox">②批改</button><button type="button" data-go="saveAndPlan">③保存</button></nav><script>document.querySelectorAll("#quickNav button").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go)?.scrollIntoView({behavior:"smooth",block:"start"}));</script></body>
+<script src="./library.js?v=20270101-246"></script><nav id="quickNav"><button type="button" data-go="todayWordsPanel">①新词</button><button type="button" data-go="pasteCard">默写词</button><button type="button" data-go="correctionBox">②批改</button><button type="button" data-go="saveAndPlan">③保存</button></nav><script>document.querySelectorAll("#quickNav button").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go)?.scrollIntoView({behavior:"smooth",block:"start"}));</script></body>
 </html>

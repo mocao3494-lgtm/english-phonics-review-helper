@@ -193,3 +193,52 @@ header::before{content:none!important}
 #correctionWords .letter-chip.is-wrong,#correctionWords .letter-all.is-wrong{background:#e53935!important;color:#fff!important;border:2px solid #b71c1c!important;box-shadow:0 3px 0 #b71c1c!important}
 #correctionWords .correction-choice[data-status="wrong"]{background:#fff3f0!important;border:2px solid #e57373!important}
 #correctionWords .auto-status-wrong{background:#e53935!important;color:#fff!important;font-weight:800}
+
+/* 246: 设计精修（taste/impeccable 方法）——去装饰堆砌、修 iPad 布局、提对比度；蓝色冒险风不变，不动批改/打印/音标逻辑 */
+/* 去掉一排排装饰表情和伪标签：#pasteCard::before 曾作为 grid 子项把 iPad 上“复制默写词”挤成竖条 */
+header::after,#entry::before,#pasteCard::before,#correctionBox::before,.today-words::after,footer::before{content:none!important}
+body{font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;line-height:1.6}
+/* 页眉：白字压蓝底（此前深蓝字+灰字，对比度不够） */
+header{padding:18px 18px 16px}
+header .brand{gap:10px;align-items:center;padding-right:92px}
+header .brand strong{color:#fff!important;font-size:clamp(20px,5.4vw,27px);line-height:1.3;letter-spacing:.5px;text-shadow:0 1px 2px rgba(6,70,130,.35)}
+header p{color:#eaf7ff!important;margin:8px 0 0;font-size:15.5px;line-height:1.6;max-width:34em}
+#starBadge{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 卡片收一点：边框 3px→2px，阴影变柔 */
+.card,.paste-card,.next-paste-card{border-width:2px!important;border-radius:22px!important;box-shadow:0 4px 0 #d9f0ff,0 10px 22px rgba(0,90,160,.08)!important}
+main{padding-left:14px;padding-right:14px}
+h1{font-size:clamp(22px,5.6vw,28px);line-height:1.35;margin:.2em 0 .5em}
+.help{color:#3f5f7d;line-height:1.65}
+#simpleMode{color:#35648f!important;min-height:40px}
+.chip-ipa{color:#3f5f7d}
+/* 简洁模式下明天新词是隐藏的，今天新词别只占半边（iPad 右边一大片空白） */
+@media(min-width:700px){.simple-mode .daily-word-grid{grid-template-columns:1fr}}
+.today-words h2{font-size:clamp(21px,4.6vw,27px);line-height:1.4;overflow-wrap:anywhere}
+.word-chips{gap:10px}
+/* 本次默写词：标题一行，复制/打印并排，词表整行（修 iPad 竖条按钮） */
+#pasteCard{display:grid!important;grid-template-columns:1fr 1fr;grid-template-areas:"head head" "copy print" "list list";gap:10px;align-items:stretch}
+#pasteCard>div{grid-area:head;min-width:0}
+#copyPasteWords{grid-area:copy}#printDictationSheet{grid-area:print}
+#pasteWordList{grid-area:list;width:100%;box-sizing:border-box}
+#copyPasteWords,#printDictationSheet{min-height:50px;font-size:16.5px;white-space:nowrap;padding:10px 8px}
+/* 批改区：两个下拉在宽屏并排，窄屏堆叠 */
+.correction-controls{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){.correction-controls{grid-template-columns:1fr 1fr;gap:12px}}
+.correction-controls select{width:100%;min-height:48px;font-size:16.5px}
+#gradeLex{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+#gradeLex button{flex:1 1 140px;min-height:48px;font-size:16.5px}
+/* 触控目标：发音小按钮、备份条按钮别太小 */
+.speak-word{width:38px;height:38px;font-size:16px;vertical-align:middle}
+.backup-bar button{min-height:44px}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+/* 底部导航收矮，别挡内容；留安全区 */
+#quickNav{padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:8px}
+#quickNav button{padding:7px 4px;font-size:15.5px;line-height:1.35;border-radius:16px!important;min-height:56px}
+#quickNav button::before{font-size:18px;line-height:1.25}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+section,details{scroll-margin-bottom:88px}
+#restBar{align-items:center}
+#restToggles{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+@media(max-width:560px){header{padding:16px 14px 14px}header .brand{padding-right:84px}.card{padding:16px 14px}}
+@media(prefers-reduced-motion:reduce){#starBadge.pop{animation:none}html{scroll-behavior:auto}}
